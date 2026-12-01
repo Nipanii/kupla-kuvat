@@ -79,3 +79,4 @@ Linkit muotoa `https://nipanii.github.io/kupla-kuvat/kuvat/<tiedosto>`.
 - `kuvat/gw-1795827767794.jpg` — kissanpentu näykkää sonan käsivartta
 - `kuvat/nuuskamuikkunen-realistinen.jpg` — Realistinen Nuuskamuikkunen, Oliverin tilaus
 - `kuvat/nuuskamuikkunen-mannerheim.jpg` — Nuuskamuikkunen ja Mannerheim nuotiolla
+- `kuvat/turilas-jaara-asut.png` — Turilas ja Jäärä -asuideat
