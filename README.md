@@ -85,3 +85,4 @@ Linkit muotoa `https://nipanii.github.io/kupla-kuvat/kuvat/<tiedosto>`.
 - `kuvat/turilas-jaara-v2.png` — Turilas ja Jaara -asut, versio 2
 - `kuvat/turilas-jaara-valmiit.png` — Turilas ja Jaara -asut, valmiit
 - `kuvat/mato-matala.png` — Mato matalana -piirros semsille
+- `kuvat/mato-matala-2.png` — Mato Matala (Lowly Worm) omppuauton kanssa semsille
