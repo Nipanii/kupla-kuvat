@@ -84,3 +84,4 @@ Linkit muotoa `https://nipanii.github.io/kupla-kuvat/kuvat/<tiedosto>`.
 - `kuvat/hucash-elainasut-2.png` — Eläin- ja pelikoneasut, uusi kettu
 - `kuvat/turilas-jaara-v2.png` — Turilas ja Jaara -asut, versio 2
 - `kuvat/turilas-jaara-valmiit.png` — Turilas ja Jaara -asut, valmiit
+- `kuvat/mato-matala.png` — Mato matalana -piirros semsille
