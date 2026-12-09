@@ -246,6 +246,8 @@
 
       <div class="controls">
         <button class="primary" onclick="runAutoRepro()">▶ Aja automaattinen bugi-repro</button>
+        <button onclick="startLongWalk()">1. Kävele telen yli</button>
+        <button onclick="onTileClick(0,0)">2. Klikkaa estettyä (0,0)</button>
         <button onclick="resetSim()">↺ Nollaa</button>
         <label style="display:flex;align-items:center;gap:6px;font-size:0.85rem;color:var(--muted);cursor:pointer">
           <input type="checkbox" id="fixMode" onchange="updateModeNote()"> Korjattu Daybreak (tyhjennä path)
@@ -311,6 +313,7 @@ let unit = {
 let bugCount = 0;
 let chainCount = 0;
 let hadTele = false;
+let autoReproPending = false;
 let activeTeleTimers = [];
 
 const gridEl = document.getElementById('grid');
@@ -477,6 +480,10 @@ function triggerBanzaiTele(fromX, fromY, isChain = false) {
       unit.canWalk = true;
       addLog(`1250ms: canWalk=true! (ikkuna auki — klikkaa estettyä ruutua nyt!)`, '#4ade80');
       render();
+      if (autoReproPending) {
+        autoReproPending = false;
+        setTimeout(() => onTileClick(0, 0), 30);
+      }
     }, 750);
 
     activeTeleTimers.push(t2, t3);
@@ -493,6 +500,12 @@ setInterval(() => {
     return;
   }
   const next = unit.path.shift();
+  const dx = Math.abs(next.x - unit.x), dy = Math.abs(next.y - unit.y);
+  if (dx > 1 || dy > 1) {
+    // Epäsynkka/hyppy vanhan polun koordinaattiin -> näytä liukuanimaatio!
+    unit.sliding = true;
+    setTimeout(() => { unit.sliding = false; render(); }, 460);
+  }
   unit.x = next.x;
   unit.y = next.y;
   unit.moveStatus = unit.path.length > 0;
@@ -521,6 +534,7 @@ setInterval(() => {
 function resetSim() {
   activeTeleTimers.forEach(clearTimeout);
   activeTeleTimers = [];
+  autoReproPending = false;
   unit = { x: 1, y: 5, goalX: 1, goalY: 5, canWalk: true, path: [], moveStatus: false, teleLockUntil: 0, teleStart: 0, sliding: false };
   bugCount = 0; chainCount = 0; hadTele = false;
   logEl.innerHTML = '';
@@ -533,19 +547,16 @@ function updateModeNote() {
   addLog(fix ? '✅ Korjattu tila päällä (path tyhjennetään)' : '🐛 Daybreak-bugitila päällä', fix ? '#4ade80' : '#fbbf24');
 }
 
-function runAutoRepro() {
+function startLongWalk() {
   resetSim();
-  addLog('▶ Auto-repro: kävellään (1,5) -> (5,1) kulkien telen (2,4) yli...', '#e2e8f0');
+  // Kävellään (1,5) -> (5,1), joka menee (2,4)-telen ja (3,3)-telen yli!
   onTileClick(5, 1);
-  // Odotetaan että osuu teleen ja jäähy loppuu (~1250ms tele + ~1000ms kävely)
-  const check = setInterval(() => {
-    if (!unit.canWalk) {
-      clearInterval(check);
-      setTimeout(() => {
-        onTileClick(0, 0); // Klikataan estettyyn ruutuun heti kun canWalk=true!
-      }, 1300);
-    }
-  }, 100);
+}
+
+function runAutoRepro() {
+  startLongWalk();
+  autoReproPending = true;
+  addLog('▶ Auto-repro: kävellään (1,5) -> (5,1), klikataan (0,0) heti 1250ms jäähyn jälkeen...', '#e2e8f0');
 }
 
 buildGrid();
