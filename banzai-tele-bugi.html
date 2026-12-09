@@ -133,6 +133,34 @@
   .feedback.ok { border-color: var(--ok); background: rgba(34,197,94,0.1); }
   .feedback.warn { border-color: var(--warn); background: rgba(245,158,11,0.12); }
   .feedback.bad { border-color: var(--bad); background: rgba(239,68,68,0.12); }
+  .signal-box {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 10px;
+    border: 2px solid var(--border);
+    background: #12151e;
+    margin-bottom: 12px;
+    font-weight: 800;
+    font-size: 1.05rem;
+    letter-spacing: 0.02em;
+  }
+  .signal-lamp {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: #334155;
+    box-shadow: inset 0 0 6px rgba(0,0,0,0.6);
+  }
+  .signal-box.red { border-color: #ef4444; background: rgba(239,68,68,0.16); color: #fecaca; }
+  .signal-box.red .signal-lamp { background: #ef4444; box-shadow: 0 0 18px #ef4444; }
+  .signal-box.yellow { border-color: #f59e0b; background: rgba(245,158,11,0.15); color: #fde68a; }
+  .signal-box.yellow .signal-lamp { background: #f59e0b; box-shadow: 0 0 16px #f59e0b; }
+  .signal-box.green { border-color: #22c55e; background: rgba(34,197,94,0.2); color: #bbf7d0; animation: pulseGreen 0.7s infinite alternate; }
+  .signal-box.green .signal-lamp { background: #22c55e; box-shadow: 0 0 22px #22c55e; }
+  @keyframes pulseGreen { from { transform: scale(1); } to { transform: scale(1.015); } }
   .feedback-title { font-weight: 700; font-size: 1rem; margin-bottom: 4px; }
   .stats {
     display: grid;
@@ -237,6 +265,13 @@
     </div>
 
     <div class="panel">
+      <div id="signalBox" class="signal-box red">
+        <div class="signal-lamp"></div>
+        <div>
+          <div id="signalTitle">🔴 RED LIGHT — Aloita kävely telen yli</div>
+          <div id="signalSub" style="font-size:0.8rem;font-weight:500;opacity:0.85">Paina "1. Kävele telen yli" tai klikkaa ruutua (5,1)</div>
+        </div>
+      </div>
       <div id="feedback" class="feedback">
         <div class="feedback-title">Valmiina — klikkaa ruutua aloittaaksesi</div>
         <div id="feedback-desc" style="font-size:0.85rem;color:var(--muted)">
@@ -366,6 +401,32 @@ function render() {
   document.getElementById('stPath').textContent = String(unit.path.length);
   document.getElementById('stMove').textContent = String(unit.moveStatus);
   document.getElementById('stCounts').textContent = `${bugCount} / ${chainCount}`;
+
+  updateSignalLight();
+}
+
+function updateSignalLight() {
+  const box = document.getElementById('signalBox');
+  const title = document.getElementById('signalTitle');
+  const sub = document.getElementById('signalSub');
+  if (!unit.canWalk) {
+    const rem = Math.max(0, Math.round(unit.teleLockUntil - performance.now()));
+    box.className = 'signal-box red';
+    title.textContent = '🔴 RED LIGHT — ÄLÄ KLIKKAA!';
+    sub.textContent = `Teleportin jäähy käynnissä (canWalk=false, ${rem} ms jäljellä)`;
+  } else if (hadTele && unit.path.length > 0) {
+    box.className = 'signal-box green';
+    title.textContent = '🟢 GREEN LIGHT — KLIKKAA ESTETTYÄ RUUTUA NYT!';
+    sub.textContent = `Vanha polku elossa (${unit.path.length} askelta jäljellä) — klikkaa punaista BLOK-ruutua!`;
+  } else if (unit.path.length > 0) {
+    box.className = 'signal-box yellow';
+    title.textContent = '🟡 ODOTA — Kävellään teleportille...';
+    sub.textContent = 'Odota että hahmo osuu TELE-ruutuun ja jäähy päättyy';
+  } else {
+    box.className = 'signal-box red';
+    title.textContent = '🔴 RED LIGHT — Ei vanhaa polkua jonossa';
+    sub.textContent = 'Paina "1. Kävele telen yli" tai klikkaa ruutua (5,1)';
+  }
 }
 
 function findPathBFS(sx, sy, gx, gy) {
@@ -525,6 +586,7 @@ setInterval(() => {
     const elapsed = Math.min(1250, now - unit.teleStart);
     document.getElementById('timelineFill').style.width = ((elapsed / 1250) * 100) + '%';
     document.getElementById('timerText').textContent = `${Math.round(elapsed)} / 1250 ms`;
+    updateSignalLight();
   } else {
     document.getElementById('timelineFill').style.width = '100%';
     document.getElementById('timerText').textContent = 'Vapaa (canWalk=true)';
