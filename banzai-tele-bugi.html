@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daybreak Banzai-Teleportti Bugi — Interaktiivinen Demo</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --panel: #181b24;
+    --border: #2a2f3d;
+    --text: #e4e7ef;
+    --muted: #8b92a5;
+    --accent: #4f8cff;
+    --tele: #2563eb;
+    --tele-glow: #60a5fa;
+    --blocked: #7f1d1d;
+    --blocked-border: #ef4444;
+    --ok: #22c55e;
+    --warn: #f59e0b;
+    --bad: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 18px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    line-height: 1.4;
+  }
+  h1 { font-size: 1.25rem; margin: 0 0 6px; }
+  .sub { color: var(--muted); font-size: 0.9rem; margin: 0 0 16px; }
+  .layout {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 18px;
+    max-width: 1080px;
+    align-items: start;
+  }
+  @media (max-width: 820px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(7, 56px);
+    grid-template-rows: repeat(7, 56px);
+    gap: 4px;
+    user-select: none;
+    position: relative;
+  }
+  .tile {
+    width: 56px;
+    height: 56px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: #1f2430;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    color: var(--muted);
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.08s, border-color 0.15s, background 0.15s;
+  }
+  .tile:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .tile.tele {
+    background: rgba(37, 99, 235, 0.25);
+    border-color: var(--tele);
+    color: #bfdbfe;
+    font-weight: 600;
+  }
+  .tile.tele.active {
+    background: rgba(96, 165, 250, 0.55);
+    box-shadow: 0 0 14px var(--tele-glow);
+  }
+  .tile.blocked {
+    background: rgba(127, 29, 29, 0.45);
+    border-color: var(--blocked-border);
+    color: #fca5a5;
+  }
+  .tile.in-path::after {
+    content: "";
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: rgba(34, 197, 94, 0.75);
+    position: absolute;
+    bottom: 4px;
+    right: 4px;
+  }
+  .avatar {
+    position: absolute;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #facc15;
+    border: 3px solid #111827;
+    color: #111827;
+    font-weight: 800;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    z-index: 10;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+  }
+  .avatar.sliding {
+    transition: left 0.45s linear, top 0.45s linear;
+    box-shadow: 0 0 16px #f59e0b;
+  }
+  .avatar.locked {
+    background: #94a3b8;
+    border-color: #ef4444;
+  }
+  .feedback {
+    padding: 12px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: #12151e;
+    margin-bottom: 12px;
+    min-height: 66px;
+  }
+  .feedback.ok { border-color: var(--ok); background: rgba(34,197,94,0.1); }
+  .feedback.warn { border-color: var(--warn); background: rgba(245,158,11,0.12); }
+  .feedback.bad { border-color: var(--bad); background: rgba(239,68,68,0.12); }
+  .feedback-title { font-weight: 700; font-size: 1rem; margin-bottom: 4px; }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .stat {
+    background: #12151e;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 0.85rem;
+  }
+  .stat b { display: block; font-size: 1rem; margin-top: 2px; }
+  .timeline-wrap {
+    margin-bottom: 12px;
+    background: #12151e;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px;
+  }
+  .timeline-bar {
+    height: 16px;
+    background: #232836;
+    border-radius: 999px;
+    position: relative;
+    overflow: hidden;
+    margin: 8px 0 6px;
+  }
+  .timeline-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #ef4444 0%, #f59e0b 60%, #22c55e 100%);
+    transition: width 0.05s linear;
+  }
+  .timeline-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  button {
+    background: #252b3b;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 12px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  button:hover { border-color: var(--accent); background: #2d3548; }
+  button.primary { background: var(--tele); border-color: var(--tele); color: #fff; }
+  button.primary:hover { background: #1d4ed8; }
+  .log {
+    height: 180px;
+    overflow-y: auto;
+    background: #0b0d13;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 0.78rem;
+  }
+  .log div { margin-bottom: 3px; }
+  .legend {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-top: 10px;
+  }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: middle; }
+</style>
+</head>
+<body>
+  <h1>Daybreak Banzai-Teleportti Bugi — Klikkaus- &amp; Ajoitussimulaattori</h1>
+  <p class="sub">
+    Simuloi Daybreakin 500 ms huonetickiä, <code>BanzaiRandomTeleport</code>-ajastimia (500 / 250 / 750 ms) ja <code>RoomUnit.findPath()</code>-bugia.
+    Klikkaa ruutuja kävelläksesi, tai kokeile automaattista bugireproa!
+  </p>
+
+  <div class="layout">
+    <div class="panel">
+      <div id="grid" class="grid">
+        <div id="avatar" class="avatar">🤖</div>
+      </div>
+      <div class="legend">
+        <span><span class="dot" style="background:#2563eb"></span>Banzai-tele</span>
+        <span><span class="dot" style="background:#ef4444"></span>Estetty ruutu</span>
+        <span><span class="dot" style="background:#22c55e"></span>this.path</span>
+        <span><span class="dot" style="background:#facc15"></span>Hahmo (keltainen = vapaa, harmaa = lukossa)</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div id="feedback" class="feedback">
+        <div class="feedback-title">Valmiina — klikkaa ruutua aloittaaksesi</div>
+        <div id="feedback-desc" style="font-size:0.85rem;color:var(--muted)">
+          Vihje: klikkaa ensin kaukainen vapaa ruutu Banzai-telen takaa, ja kun hahmo osuu teleen, klikkaa punaista estettyä ruutua heti kun 1250 ms jäähy päättyy!
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="primary" onclick="runAutoRepro()">▶ Aja automaattinen bugi-repro</button>
+        <button onclick="resetSim()">↺ Nollaa</button>
+        <label style="display:flex;align-items:center;gap:6px;font-size:0.85rem;color:var(--muted);cursor:pointer">
+          <input type="checkbox" id="fixMode" onchange="updateModeNote()"> Korjattu Daybreak (tyhjennä path)
+        </label>
+      </div>
+
+      <div class="timeline-wrap">
+        <div style="display:flex;justify-content:space-between;font-size:0.8rem">
+          <span>Banzai-teleportin jäähyikkuna (<code>canWalk == false</code>)</span>
+          <span id="timerText">0 / 1250 ms</span>
+        </div>
+        <div class="timeline-bar"><div id="timelineFill" class="timeline-fill"></div></div>
+        <div class="timeline-labels">
+          <span>0 ms: onWalkOn</span>
+          <span>500 ms: run()</span>
+          <span>750 ms: Tele!</span>
+          <span>1250 ms: canWalk=true</span>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="stat">canWalk<b id="stCanWalk" style="color:var(--ok)">true</b></div>
+        <div class="stat">this.path.length<b id="stPath">0</b></div>
+        <div class="stat">MOVE-status (client)<b id="stMove">false</b></div>
+        <div class="stat">Bugi / Jatkotele<b id="stCounts">0 / 0</b></div>
+      </div>
+
+      <div id="log" class="log"></div>
+    </div>
+  </div>
+
+<script>
+const SIZE = 7;
+// 0 = vapaa, 1 = tele, 2 = estetty
+const MAP = [
+  [2, 2, 0, 0, 0, 2, 2],
+  [2, 0, 0, 1, 0, 0, 2],
+  [0, 0, 1, 0, 1, 0, 0],
+  [0, 0, 0, 1, 0, 0, 0],
+  [0, 0, 1, 0, 1, 0, 0],
+  [2, 0, 0, 0, 0, 0, 2],
+  [2, 2, 0, 0, 0, 2, 2],
+];
+
+const TELES = [];
+for (let y = 0; y < SIZE; y++) {
+  for (let x = 0; x < SIZE; x++) {
+    if (MAP[y][x] === 1) TELES.push({ x, y });
+  }
+}
+
+let unit = {
+  x: 1, y: 5,
+  goalX: 1, goalY: 5,
+  canWalk: true,
+  path: [],
+  moveStatus: false,
+  teleLockUntil: 0,
+  teleStart: 0,
+  sliding: false,
+};
+
+let bugCount = 0;
+let chainCount = 0;
+let hadTele = false;
+let activeTeleTimers = [];
+
+const gridEl = document.getElementById('grid');
+const avatarEl = document.getElementById('avatar');
+const logEl = document.getElementById('log');
+
+function buildGrid() {
+  for (let y = 0; y < SIZE; y++) {
+    for (let x = 0; x < SIZE; x++) {
+      const d = document.createElement('div');
+      d.className = 'tile' + (MAP[y][x] === 1 ? ' tele' : MAP[y][x] === 2 ? ' blocked' : '');
+      d.dataset.x = x;
+      d.dataset.y = y;
+      d.textContent = MAP[y][x] === 1 ? 'TELE' : MAP[y][x] === 2 ? 'BLOK' : `${x},${y}`;
+      d.onclick = () => onTileClick(x, y);
+      gridEl.appendChild(d);
+    }
+  }
+}
+
+function addLog(msg, color = '#cbd5e1') {
+  const t = new Date().toISOString().slice(14, 23);
+  const row = document.createElement('div');
+  row.style.color = color;
+  row.textContent = `[${t}] ${msg}`;
+  logEl.prepend(row);
+}
+
+function setFeedback(type, title, desc) {
+  const fb = document.getElementById('feedback');
+  fb.className = 'feedback ' + (type || '');
+  fb.querySelector('.feedback-title').textContent = title;
+  document.getElementById('feedback-desc').textContent = desc;
+}
+
+function render() {
+  document.querySelectorAll('.tile').forEach(el => {
+    const tx = +el.dataset.x, ty = +el.dataset.y;
+    const inPath = unit.path.some(p => p.x === tx && p.y === ty);
+    el.classList.toggle('in-path', inPath);
+  });
+
+  avatarEl.style.left = (unit.x * 60 + 8) + 'px';
+  avatarEl.style.top = (unit.y * 60 + 8) + 'px';
+  avatarEl.classList.toggle('locked', !unit.canWalk);
+  avatarEl.classList.toggle('sliding', unit.sliding);
+
+  document.getElementById('stCanWalk').textContent = String(unit.canWalk);
+  document.getElementById('stCanWalk').style.color = unit.canWalk ? 'var(--ok)' : 'var(--bad)';
+  document.getElementById('stPath').textContent = String(unit.path.length);
+  document.getElementById('stMove').textContent = String(unit.moveStatus);
+  document.getElementById('stCounts').textContent = `${bugCount} / ${chainCount}`;
+}
+
+function findPathBFS(sx, sy, gx, gy) {
+  if (MAP[gy][gx] === 2) return []; // Estetty ruutu -> tyhjä polku!
+  if (sx === gx && sy === gy) return [];
+  const q = [[{ x: sx, y: sy }]];
+  const seen = new Set([`${sx},${sy}`]);
+  const dirs = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+  while (q.length) {
+    const p = q.shift();
+    const cur = p[p.length - 1];
+    for (const [dx, dy] of dirs) {
+      const nx = cur.x + dx, ny = cur.y + dy;
+      if (nx < 0 || ny < 0 || nx >= SIZE || ny >= SIZE) continue;
+      if (MAP[ny][nx] === 2) continue;
+      const key = `${nx},${ny}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const np = p.concat({ x: nx, y: ny });
+      if (nx === gx && ny === gy) return np.slice(1);
+      q.push(np);
+    }
+  }
+  return [];
+}
+
+function onTileClick(x, y) {
+  const fix = document.getElementById('fixMode').checked;
+  if (!unit.canWalk) {
+    const rem = Math.max(0, Math.round(unit.teleLockUntil - performance.now()));
+    setFeedback('bad', '❌ Klikkaus hylätty (canWalk == false)', `MoveAvatarMessageEvent hylkäsi klikkauksen ruutuun (${x},${y}). Jäähyä jäljellä ${rem} ms.`);
+    addLog(`CLICK (${x},${y}) -> HYLÄTTY (canWalk=false, ${rem}ms jäljellä)`, '#f87171');
+    return;
+  }
+
+  const newPath = findPathBFS(unit.x, unit.y, x, y);
+  if (newPath.length > 0) {
+    unit.goalX = x;
+    unit.goalY = y;
+    unit.path = newPath;
+    unit.moveStatus = true;
+    setFeedback('', `🚶 Kävellään kohteeseen (${x},${y})`, `Polussa ${newPath.length} askelta.`);
+    addLog(`CLICK (${x},${y}) -> polku ${newPath.length} askelta`, '#93c5fd');
+  } else {
+    // Epäonnistunut pathfinding!
+    unit.goalX = unit.x;
+    unit.goalY = unit.y;
+    if (fix) {
+      unit.path = [];
+      unit.moveStatus = false;
+      setFeedback('ok', '⛔ Estetty ruutu (Korjattu)', 'findPath() epäonnistui -> vanha path tyhjennettiin oikein.');
+      addLog(`CLICK (${x},${y}) -> estetty, path tyhjennetty (fix)`, '#4ade80');
+    } else if (unit.path.length > 0) {
+      bugCount++;
+      setFeedback('warn', '🐛 BUGI ONNISTUI! Vanha this.path jäi elämään!',
+        `Klikkasit estettyyn ruutuun (${x},${y}), findPath() palautti tyhjän — mutta vanha ${unit.path.length} askeleen polku JÄI PÄÄLLE! Hahmo liukuu/jatkaa seuraavassa tickissä.`);
+      addLog(`🐛 BUGI! Estetty klikki (${x},${y}) ei pyyhkinyt vanhaa polkua (${unit.path.length} askelta)`, '#fbbf24');
+    } else {
+      setFeedback('', '⛔ Estetty ruutu', 'Ei reittiä eikä vanhaa polkua jonossa.');
+      addLog(`CLICK (${x},${y}) -> estetty (ei vanhaa polkua)`, '#94a3b8');
+    }
+  }
+  render();
+}
+
+function triggerBanzaiTele(fromX, fromY, isChain = false) {
+  const fix = document.getElementById('fixMode').checked;
+  const others = TELES.filter(t => !(t.x === fromX && t.y === fromY));
+  const target = others[Math.floor(Math.random() * others.length)];
+
+  unit.canWalk = false;
+  unit.goalX = unit.x;
+  unit.goalY = unit.y;
+  unit.teleStart = performance.now();
+  unit.teleLockUntil = unit.teleStart + 1250;
+
+  if (isChain) {
+    chainCount++;
+    setFeedback('warn', '🔁 JATKOTELEPORTTI LAUKESI!',
+      `Vanha polku vei hahmon suoraan uudelle teleportille (${fromX},${fromY}) -> teleportti toistuu!`);
+    addLog(`🔁 JATKOTELEPORTTI laatalta (${fromX},${fromY})!`, '#fb923c');
+  } else {
+    addLog(`⚡ Astuttu teleen (${fromX},${fromY}) -> canWalk=false (1250ms)`, '#60a5fa');
+  }
+
+  if (fix) {
+    unit.path = [];
+    unit.moveStatus = false;
+  }
+
+  render();
+
+  const t1 = setTimeout(() => {
+    addLog(`BanzaiRandomTeleport.run() -> kohde (${target.x},${target.y})`, '#60a5fa');
+    const t2 = setTimeout(() => {
+      // teleportRoomUnitToLocation
+      unit.sliding = !fix && (unit.moveStatus || unit.path.length > 0);
+      unit.x = target.x;
+      unit.y = target.y;
+      unit.goalX = target.x;
+      unit.goalY = target.y;
+      if (fix) {
+        unit.path = [];
+        unit.moveStatus = false;
+      }
+      addLog(`750ms: teleportRoomUnitToLocation -> (${target.x},${target.y}) | path=${unit.path.length}, sliding=${unit.sliding}`, unit.sliding ? '#fbbf24' : '#93c5fd');
+      render();
+      setTimeout(() => { unit.sliding = false; render(); }, 460);
+    }, 250);
+
+    const t3 = setTimeout(() => {
+      unit.canWalk = true;
+      addLog(`1250ms: canWalk=true! (ikkuna auki — klikkaa estettyä ruutua nyt!)`, '#4ade80');
+      render();
+    }, 750);
+
+    activeTeleTimers.push(t2, t3);
+  }, 500);
+
+  activeTeleTimers.push(t1);
+}
+
+// 500 ms Room.cycle() tick
+setInterval(() => {
+  if (!unit.canWalk) return;
+  if (unit.path.length === 0) {
+    if (unit.moveStatus) { unit.moveStatus = false; render(); }
+    return;
+  }
+  const next = unit.path.shift();
+  unit.x = next.x;
+  unit.y = next.y;
+  unit.moveStatus = unit.path.length > 0;
+  render();
+
+  if (MAP[unit.y][unit.x] === 1) {
+    const isChain = hadTele;
+    hadTele = true;
+    triggerBanzaiTele(unit.x, unit.y, isChain);
+  }
+}, 500);
+
+// Timeline animaatio
+setInterval(() => {
+  const now = performance.now();
+  if (now < unit.teleLockUntil) {
+    const elapsed = Math.min(1250, now - unit.teleStart);
+    document.getElementById('timelineFill').style.width = ((elapsed / 1250) * 100) + '%';
+    document.getElementById('timerText').textContent = `${Math.round(elapsed)} / 1250 ms`;
+  } else {
+    document.getElementById('timelineFill').style.width = '100%';
+    document.getElementById('timerText').textContent = 'Vapaa (canWalk=true)';
+  }
+}, 40);
+
+function resetSim() {
+  activeTeleTimers.forEach(clearTimeout);
+  activeTeleTimers = [];
+  unit = { x: 1, y: 5, goalX: 1, goalY: 5, canWalk: true, path: [], moveStatus: false, teleLockUntil: 0, teleStart: 0, sliding: false };
+  bugCount = 0; chainCount = 0; hadTele = false;
+  logEl.innerHTML = '';
+  setFeedback('', 'Nollattu', 'Klikkaa ruutua tai aja automaattinen repro.');
+  render();
+}
+
+function updateModeNote() {
+  const fix = document.getElementById('fixMode').checked;
+  addLog(fix ? '✅ Korjattu tila päällä (path tyhjennetään)' : '🐛 Daybreak-bugitila päällä', fix ? '#4ade80' : '#fbbf24');
+}
+
+function runAutoRepro() {
+  resetSim();
+  addLog('▶ Auto-repro: kävellään (1,5) -> (5,1) kulkien telen (2,4) yli...', '#e2e8f0');
+  onTileClick(5, 1);
+  // Odotetaan että osuu teleen ja jäähy loppuu (~1250ms tele + ~1000ms kävely)
+  const check = setInterval(() => {
+    if (!unit.canWalk) {
+      clearInterval(check);
+      setTimeout(() => {
+        onTileClick(0, 0); // Klikataan estettyyn ruutuun heti kun canWalk=true!
+      }, 1300);
+    }
+  }, 100);
+}
+
+buildGrid();
+render();
+</script>
+</body>
+</html>
