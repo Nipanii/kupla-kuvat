@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Katahaku: etsi kalusteita</title>
+<style>
+  :root { --tausta: #f4f1ea; --kortti: #fff; --teksti: #2a2826; --heikko: #6d6a64; --korostus: #185d79; --raja: #ddd6c8; --kelta: #ffe9a8; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--tausta); color: var(--teksti); font-size: 16px; }
+  header { background: #292826; color: #fff; padding: 14px 16px; }
+  header h1 { margin: 0; font-size: 1.3em; }
+  header p { margin: 4px 0 0; color: #d8d4cc; font-size: .95em; }
+  main { max-width: 1100px; margin: 0 auto; padding: 12px; }
+  form.haku { display: flex; gap: 8px; }
+  form.haku input[type=search] { flex: 1; font-size: 1.1em; padding: 10px 12px; border: 2px solid var(--raja); border-radius: 8px; min-width: 0; }
+  form.haku input[type=search]:focus { outline: none; border-color: var(--korostus); }
+  button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--korostus); background: #fff; color: var(--korostus); padding: 7px 11px; }
+  button.paa { background: var(--korostus); color: #fff; font-size: 1.05em; padding: 10px 18px; }
+  button:disabled { opacity: .45; cursor: default; }
+  .esimerkit { margin: 10px 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .esimerkit span { color: var(--heikko); font-size: .9em; }
+  .chip { border-radius: 999px; border: 1px solid var(--raja); background: #fff; color: var(--teksti); padding: 5px 12px; font-size: .92em; }
+  details.rajaus { background: #fff; border: 1px solid var(--raja); border-radius: 8px; padding: 8px 12px; margin: 8px 0 12px; }
+  details.rajaus summary { cursor: pointer; font-weight: 600; }
+  .rajat { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px 20px; margin-top: 10px; }
+  .rajat label { display: block; margin: 3px 0; }
+  .rajat select { font: inherit; padding: 5px; width: 100%; }
+  .ryhma-otsikko { font-weight: 600; margin-bottom: 4px; }
+  .maara { background: #fff; border: 1px solid var(--raja); border-radius: 8px; padding: 8px 12px; margin: 10px 0 4px; }
+  .maara label { display: block; }
+  .maara output { font-weight: 700; color: var(--korostus); font-size: 1.15em; }
+  .maara input[type=range] { width: 100%; height: 28px; }
+  .tila { padding: 12px; border-radius: 8px; margin: 10px 0; }
+  .tila.virhe { background: #fde3e0; border: 1px solid #e3a59d; }
+  .tila.info { background: #e7f0f4; border: 1px solid #b6d0dc; }
+  h2 { font-size: 1.1em; margin: 18px 0 8px; }
+  h2 small { font-weight: 400; color: var(--heikko); }
+  .ruudukko { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+  .kortti { background: var(--kortti); border: 1px solid var(--raja); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+  .kortti button { white-space: normal; }
+  .kortti.korostus { border: 3px solid #e0a800; background: var(--kelta); }
+  .kuva { height: 170px; display: flex; align-items: center; justify-content: center; background: #faf8f3; border-radius: 6px; overflow: hidden; }
+  .kuva img { max-height: 84px; max-width: 100%; image-rendering: pixelated; }
+  .kuva canvas { image-rendering: pixelated; image-rendering: crisp-edges; max-width: 100%; max-height: 166px; object-fit: contain; }
+  .kuvanapit { display: flex; gap: 6px; justify-content: center; min-height: 0; }
+  .kuvanapit button { font-size: .85em; padding: 4px 9px; }
+  .kuvanapit:empty { display: none; }
+  .kuva .eikuvaa { color: var(--heikko); font-size: .85em; }
+  .nimi { font-weight: 650; font-size: 1.02em; word-break: break-word; }
+  .speksi { color: var(--heikko); font-size: .85em; }
+  .mista { font-size: .9em; }
+  .mista .rivi { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 3px 0; }
+  .eikaupassa { color: #9a4a2f; font-size: .9em; }
+  .napit { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
+  .napit button, .mista button { font-size: .88em; padding: 5px 9px; }
+  .cls { color: #9a968f; font-size: .75em; font-family: ui-monospace, Consolas, monospace; word-break: break-all; }
+  .lahde-tag { font-size: .75em; background: #eef3e6; color: #476127; border-radius: 4px; padding: 1px 6px; align-self: flex-start; }
+  .takaisin { margin: 6px 0 10px; }
+  .vihje { color: var(--heikko); font-size: .9em; }
+  @media (max-width: 520px) {
+    form.haku { flex-direction: column; }
+    .ruudukko { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .kortti { padding: 7px; }
+    .napit button, .mista button { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Katahaku: etsi kalusteita</h1>
+  <p>Kirjoita, millaista esinettä etsit, tai sen nimi. Näet heti, mistä kaupan sivulta sen löytää.</p>
+</header>
+<main>
+  <form class="haku" id="hakulomake" autocomplete="off">
+    <input type="search" id="q" placeholder="esim. punainen sohva" aria-label="Mitä etsit?" enterkeyhint="search">
+    <button class="paa" type="submit">Hae</button>
+  </form>
+  <div class="maara">
+    <label for="maara" class="ryhma-otsikko">Montako esinettä näytetään: <output id="maaraNaytto">10</output></label>
+    <input type="range" id="maara" min="0" step="1">
+    <div class="vihje">Liu'uta oikealle, niin näet enemmän. Ihan oikeassa reunassa näkyvät kaikki.</div>
+  </div>
+  <div class="esimerkit" id="esimerkit"><span>Kokeile:</span></div>
+
+  <details class="rajaus" id="rajaus">
+    <summary>Rajaa tuloksia</summary>
+    <div class="rajat">
+      <div>
+        <label><input type="checkbox" id="kauppa" checked> Vain kaupasta löytyvät</label>
+        <div class="vihje">Kun tämä on pois, mukana on myös esineitä, joita ei voi ostaa kaupasta.</div>
+      </div>
+      <div>
+        <div class="ryhma-otsikko">Kaupan osasto</div>
+        <select id="osasto"><option value="">Kaikki osastot</option></select>
+        <select id="alaosasto" style="margin-top:6px; display:none"><option value="">Koko osasto</option></select>
+      </div>
+      <div>
+        <div class="ryhma-otsikko">Mihin esine laitetaan</div>
+        <label><input type="radio" name="tyyppi" value="" checked> Kaikki</label>
+        <label><input type="radio" name="tyyppi" value="lattia"> Lattialle</label>
+        <label><input type="radio" name="tyyppi" value="seina"> Seinälle</label>
+      </div>
+      <div>
+        <div class="ryhma-otsikko">Mitä esineellä voi tehdä</div>
+        <label><input type="checkbox" class="omin" value="istuttava"> Voi istua</label>
+        <label><input type="checkbox" class="omin" value="maattava"> Voi maata</label>
+        <label><input type="checkbox" class="omin" value="lapikaveltava"> Voi kävellä läpi</label>
+      </div>
+    </div>
+  </details>
+
+  <div id="tila"></div>
+  <div id="sisalto"></div>
+</main>
+<script>
+'use strict';
+// ---- palvelimen osoite (kp 16.12.2026 15:56: sivu myös GitHub Pagesissa, haut julkisen VPS-osoitteen kautta) ----
+// Pagesista ladattuna kaikki palvelinkutsut (/api/*, /kuva/*, /piirto.js) menevät VPS-osoitteeseen; muuten suhteellisina samalle palvelimelle.
+const PAGES_ORIGIN = 'https://nipanii.github.io';
+const API = location.origin === PAGES_ORIGIN ? 'https://katahaku.49-12-45-218.sslip.io' : '';
+const PALVELIN_POIS = 'Haku ei ole nyt käytössä (palvelin on pois päältä). Yritä myöhemmin uudelleen.';
+const piirtoValmis = new Promise(ok => {
+  const s = document.createElement('script');
+  s.src = API + '/piirto.js';
+  s.onload = () => ok(true); s.onerror = () => ok(false);   // ilman piirtäjää kortit näyttävät pienen ikonin
+  document.head.append(s);
+});
+// Liukusäätimen askeleet: valintoja, ei rajoja; viimeinen = kaikki (kp 16.12.2026 15:31 "slider millä on helppo nostaa määrää").
+const ASKELEET = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30, 40, 50, 75, 100, 150, 200, 300, 500, 1000, 'kaikki'];
+const OLETUS_N = 10;   // kp 16.12.2026 15:31 "Oletus vaikka 10 esinettä"
+const ESIMERKIT = ['punainen sohva', 'joulukuusi valoilla', 'pieni puinen pöytä', 'kala', 'sänky', 'lamppu'];
+
+const $ = id => document.getElementById(id);
+function el(tag, attrs, ...lapset) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const l of lapset.flat()) if (l !== null && l !== undefined && l !== false) e.append(l instanceof Node ? l : document.createTextNode(String(l)));
+  return e;
+}
+
+// ---- asetukset (muistetaan tällä laitteella) ----
+const tallennettu = (() => { try { return JSON.parse(localStorage.getItem('katahaku-asetukset') || '{}'); } catch (e) { return {}; } })();
+const slider = $('maara');
+slider.max = String(ASKELEET.length - 1);
+slider.value = String(ASKELEET.indexOf(tallennettu.n !== undefined && ASKELEET.includes(tallennettu.n) ? tallennettu.n : OLETUS_N));
+if (tallennettu.kauppa === false) $('kauppa').checked = false;
+if (tallennettu.tyyppi) for (const r of document.querySelectorAll('input[name=tyyppi]')) r.checked = r.value === tallennettu.tyyppi;
+for (const c of document.querySelectorAll('.omin')) c.checked = (tallennettu.omin || []).includes(c.value);
+function nArvo() { return ASKELEET[Number(slider.value)]; }
+function paivitaMaara() { const v = nArvo(); $('maaraNaytto').textContent = v === 'kaikki' ? 'kaikki' : String(v); }
+paivitaMaara();
+
+function asetukset() {
+  return {
+    n: nArvo(),
+    kauppa: $('kauppa').checked,
+    osasto: $('osasto').value,
+    alaosasto: $('alaosasto').value,
+    tyyppi: (document.querySelector('input[name=tyyppi]:checked') || {}).value || '',
+    omin: [...document.querySelectorAll('.omin:checked')].map(c => c.value),
+  };
+}
+function tallenna() { const a = asetukset(); try { localStorage.setItem('katahaku-asetukset', JSON.stringify(a)); } catch (e) {} }
+function suodatinParams(a) {
+  const p = new URLSearchParams();
+  p.set('n', String(a.n));
+  p.set('kauppa', a.kauppa ? '1' : '0');
+  if (a.osasto) p.set('osasto', a.osasto);
+  if (a.alaosasto) p.set('alaosasto', a.alaosasto);
+  if (a.tyyppi) p.set('tyyppi', a.tyyppi);
+  if (a.omin.length) p.set('ominaisuus', a.omin.join(','));
+  return p;
+}
+
+// ---- osastot ----
+let osastoData = [];
+async function lataaOsastot() {
+  try {
+    const r = await fetch(API + '/api/osastot');
+    osastoData = await r.json();
+    for (const o of osastoData) $('osasto').append(el('option', { value: o.nimi }, o.nimi));
+    if (tallennettu.osasto && osastoData.some(o => o.nimi === tallennettu.osasto)) { $('osasto').value = tallennettu.osasto; taytaAla(tallennettu.alaosasto); }
+  } catch (e) { /* osastovalinta jää tyhjäksi; haku toimii ilman */ }
+}
+function taytaAla(valittu) {
+  const ala = $('alaosasto');
+  ala.innerHTML = '';
+  ala.append(el('option', { value: '' }, 'Koko osasto'));
+  const o = osastoData.find(x => x.nimi === $('osasto').value);
+  if (!o || !o.alaosastot.length) { ala.style.display = 'none'; return; }
+  for (const a of o.alaosastot) ala.append(el('option', { value: a.nimi }, a.nimi));
+  ala.style.display = '';
+  if (valittu && o.alaosastot.some(a => a.nimi === valittu)) ala.value = valittu;
+}
+
+// ---- tila- ja virheviestit ----
+function naytaTila(teksti, laji) { const t = $('tila'); t.innerHTML = ''; if (teksti) t.append(el('div', { class: 'tila ' + (laji || 'info') }, teksti)); }
+async function haeJson(url) {
+  let r;
+  try { r = await fetch(API + url); }
+  catch (e) { throw new Error(PALVELIN_POIS); }
+  let j = null; try { j = await r.json(); } catch (e) {}
+  if (!r.ok) throw new Error((j && j.virhe) || (r.status === 502 || r.status === 503 || r.status === 504 ? PALVELIN_POIS : 'Hakupalvelu ei vastaa. Kokeile hetken päästä uudelleen.'));   // 502/504 ilman omaa JSONia = välityspalvelin ei saa yhteyttä koneelle
+  return j;
+}
+
+// ---- kortti ----
+function kopioi(teksti, nappi) {
+  const valmis = () => { const v = nappi.textContent; nappi.textContent = 'Kopioitu!'; setTimeout(() => { nappi.textContent = v; }, 1200); };
+  if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(teksti).then(valmis, () => vanhaKopio(teksti, valmis)); return; }
+  vanhaKopio(teksti, valmis);
+}
+function vanhaKopio(teksti, valmis) {   // kotiverkon http-osoitteessa clipboard-rajapinta ei ole käytössä
+  const t = el('textarea', { style: 'position:fixed;left:-9999px' }); t.value = teksti; document.body.append(t); t.select();
+  try { document.execCommand('copy'); valmis(); } catch (e) {} t.remove();
+}
+function polkuTeksti(polku) { return ['Kauppa', ...polku].join(' › '); }
+function kuvaElementti(k) {
+  const laatikko = el('div', { class: 'kuva' });
+  const vara = () => { laatikko.innerHTML = ''; laatikko.append(el('span', { class: 'eikuvaa' }, 'ei kuvaa')); };
+  if (!k || (!k.ikoni && !k.varakuva)) { vara(); return laatikko; }
+  const vk = k.varakuva && k.varakuva.startsWith('/') ? API + k.varakuva : k.varakuva;   // /kuva/<id> palvelimelta
+  const img = el('img', { src: k.ikoni || vk, alt: k.nimi, loading: 'lazy' });
+  img.addEventListener('load', () => { if (img.naturalHeight && img.naturalHeight * 2 <= 84) img.style.width = (img.naturalWidth * 2) + 'px'; });   // pienet pelin ikonit kaksinkertaisiksi (pikselit terävinä), 84 = .kuva img max-height
+  img.addEventListener('error', () => { if (vk && img.getAttribute('src') !== vk) img.src = vk; else vara(); });
+  laatikko.append(img);
+  return laatikko;
+}
+
+// ---- iso kuva esineen omasta Nitro-paketista (kierros 2): piirretään vasta kun kortti tulee näkyviin, paketti haetaan kerran per kirjasto ----
+const paketit = new Map();   // kirjasto -> Promise<{ json, img }>
+function haePaketti(cls) {
+  const lib = String(cls).split('*')[0];
+  if (!paketit.has(lib)) {
+    paketit.set(lib, (async () => {
+      const r = await fetch(API + '/api/paketti?cls=' + encodeURIComponent(lib));
+      if (!r.ok) throw new Error('ei pakettia');
+      const j = await r.json();
+      const img = new Image();
+      await new Promise((ok, ei) => { img.onload = ok; img.onerror = ei; img.src = j.kuva; });
+      return { json: j.json, img };
+    })());
+  }
+  return paketit.get(lib);
+}
+const nakyvyys = ('IntersectionObserver' in window) ? new IntersectionObserver(merkinnat => {
+  for (const m of merkinnat) if (m.isIntersecting) { nakyvyys.unobserve(m.target); if (m.target._piirra) m.target._piirra(); }
+}, { rootMargin: '200px' }) : null;
+function isoKuva(k, laatikko, napit) {
+  if (!k || !k.cls) return;
+  const vari = Number.isInteger(k.vari) ? k.vari : 0;   // palvelin: FurnitureData.json classnamen *N
+  laatikko._piirra = async () => {
+    if (!(await piirtoValmis) || !window.KatahakuPiirto) return;
+    let p;
+    try { p = await haePaketti(k.cls); } catch (e) { return; }   // fallback: ikoni jää näkyviin
+    const t = KatahakuPiirto.tiedot(p.json);
+    if (!t.koko) return;
+    let si = Math.max(0, t.suunnat.indexOf(2)), ti = 0;   // aloitus suunnasta 2 jos on: sama suunta kuin pelin omat esinerenderit (tmp/esine-render s*_d2.png)
+    const canvas = document.createElement('canvas');
+    canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', k.nimi);
+    const piirra = () => {
+      const s = KatahakuPiirto.suunnitelma(p.json, { suunta: t.suunnat[si], tila: t.tilat[ti], vari });
+      if (!KatahakuPiirto.piirra(canvas, p.img, s)) return false;
+      const skaala = Math.max(1, Math.floor(Math.min(laatikko.clientWidth / canvas.width, 166 / canvas.height)));   // kokonaisluku = terävät pikselit; 166 = .kuva canvas max-height
+      canvas.style.width = (canvas.width * skaala) + 'px';
+      return true;
+    };
+    if (!piirra()) return;
+    laatikko.innerHTML = '';
+    laatikko.append(canvas);
+    if (t.suunnat.length > 1) napit.append(el('button', { type: 'button', title: 'Käännä esinettä', onclick: () => { si = (si + 1) % t.suunnat.length; piirra(); } }, 'Käännä ↻'));
+    if (t.tilat.length > 1) napit.append(el('button', { type: 'button', title: 'Vaihda esineen tilaa (esim. valo päälle)', onclick: () => { ti = (ti + 1) % t.tilat.length; piirra(); } }, `Vaihda tila (${t.tilat.length})`));
+  };
+  if (nakyvyys) nakyvyys.observe(laatikko); else laatikko._piirra();
+}
+
+function kortti(k, opt = {}) {
+  const c = el('div', { class: 'kortti' + (opt.korostus ? ' korostus' : '') });
+  if (opt.korostus) c.id = 'korostettu';
+  const laatikko = kuvaElementti(k), kuvanapit = el('div', { class: 'kuvanapit' });
+  c.append(laatikko, kuvanapit);
+  isoKuva(k, laatikko, kuvanapit);
+  c.append(el('div', { class: 'nimi' }, opt.nimi || (k ? k.nimi : '')));
+  if (!k) { c.append(el('div', { class: 'speksi' }, 'Tämä ei ole kaluste (esim. merkki tai tyyli).')); return c; }
+  if (opt.korostus) c.append(el('span', { class: 'lahde-tag' }, 'Tämä esine'));
+  if (k.speksi) c.append(el('div', { class: 'speksi' }, k.speksi.charAt(0).toUpperCase() + k.speksi.slice(1)));
+  const mista = el('div', { class: 'mista' });
+  if (!opt.sivulla) {
+    if (!k.sijainnit.length) mista.append(el('div', { class: 'eikaupassa' }, 'Ei kaupassa'));
+    for (const s of k.sijainnit) {
+      mista.append(el('div', { class: 'rivi' }, el('span', {}, polkuTeksti(s.polku)), el('button', { type: 'button', onclick: () => siirry('sivu', { page: s.page, korosta: s.furniId }) }, 'Näytä kauppasivu')));
+    }
+  }
+  c.append(mista);
+  const napit = el('div', { class: 'napit' });
+  napit.append(el('button', { type: 'button', disabled: k.vertailuId === null, title: k.vertailuId === null ? 'Tästä esineestä ei ole kuvaa vertailuun' : null, onclick: () => siirry('samat', { id: k.id }) }, 'Näytä samankaltaiset'));
+  const kb = el('button', { type: 'button', onclick: () => kopioi(k.nimi, kb) }, 'Kopioi nimi');
+  napit.append(kb);
+  c.append(napit);
+  if (k.cls) c.append(el('div', { class: 'cls', title: 'tekninen nimi (classname)' }, k.cls));
+  return c;
+}
+function osio(otsikko, data, tyhjaTeksti) {
+  const wrap = el('section');
+  if (data.virhe) { wrap.append(el('h2', {}, otsikko), el('div', { class: 'tila virhe' }, 'Tämä osa hausta ei juuri nyt toimi.')); return wrap; }
+  wrap.append(el('h2', {}, otsikko, ' ', el('small', {}, `(näytetään ${data.osumat.length} / ${data.yhteensa})`)));
+  if (!data.osumat.length) { wrap.append(el('div', { class: 'tila info' }, tyhjaTeksti)); return wrap; }
+  wrap.append(el('div', { class: 'ruudukko' }, data.osumat.map(k => kortti(k))));
+  return wrap;
+}
+
+// ---- näkymät (osoitteen #-osa, jotta puhelimen takaisin-nappi toimii) ----
+function siirry(nakyma, params) { location.hash = nakyma + '?' + new URLSearchParams(params).toString(); }
+let ajo = 0;
+async function nayta() {
+  const oma = ++ajo;
+  const h = location.hash.replace(/^#/, '');
+  const [nakyma, qs] = [h.split('?')[0], new URLSearchParams(h.split('?')[1] || '')];
+  const sisalto = $('sisalto');
+  const a = asetukset();
+  try {
+    if (nakyma === 'haku' && qs.get('q')) {
+      $('q').value = qs.get('q');
+      naytaTila('Haetaan...'); sisalto.innerHTML = '';
+      const p = suodatinParams(a); p.set('q', qs.get('q'));
+      const j = await haeJson('/api/hae?' + p);
+      if (oma !== ajo) return;
+      naytaTila('');
+      const tyhja = 'Ei löytynyt yhtään esinettä näillä rajauksilla. Kokeile poistaa rajauksia tai kirjoittaa toisin.';
+      if (!j.nimi.yhteensa && (j.ulkonako.virhe || !j.ulkonako.yhteensa)) naytaTila(tyhja);
+      sisalto.append(osio('Nimen perusteella', j.nimi, tyhja), osio('Ulkonäön perusteella', j.ulkonako, 'Ulkonäön perusteella ei löytynyt muita kuin yllä olevat.'));
+    } else if (nakyma === 'samat' && qs.get('id')) {
+      naytaTila('Etsitään samankaltaisia...'); sisalto.innerHTML = '';
+      const p = suodatinParams(a); p.set('id', qs.get('id'));
+      const j = await haeJson('/api/samankaltaiset?' + p);
+      if (oma !== ajo) return;
+      naytaTila('');
+      sisalto.append(el('div', { class: 'takaisin' }, el('button', { type: 'button', onclick: () => history.back() }, '← Takaisin')));
+      sisalto.append(el('h2', {}, 'Samankaltaisia kuin tämä:'), el('div', { class: 'ruudukko' }, kortti(j.lahde, { korostus: true })));
+      if (j.eiKuvaa) { sisalto.append(el('div', { class: 'tila info' }, 'Tästä esineestä ei ole kuvaa, joten samannäköisiä ei voi etsiä. Kokeile hakea sen nimellä.')); return; }
+      sisalto.append(osio('Samannäköiset esineet', j, 'Ei löytynyt samannäköisiä näillä rajauksilla. Kokeile poistaa rajauksia.'));
+    } else if (nakyma === 'sivu' && qs.get('page')) {
+      naytaTila('Avataan kauppasivua...'); sisalto.innerHTML = '';
+      const p = new URLSearchParams({ page: qs.get('page') }); if (qs.get('korosta')) p.set('korosta', qs.get('korosta'));
+      const j = await haeJson('/api/sivu?' + p);
+      if (oma !== ajo) return;
+      naytaTila('');
+      sisalto.append(el('div', { class: 'takaisin' }, el('button', { type: 'button', onclick: () => history.back() }, '← Takaisin')));
+      sisalto.append(el('h2', {}, polkuTeksti(j.polku), ' ', el('small', {}, `(${j.tarjoukset.length} tuotetta tällä sivulla)`)));
+      sisalto.append(el('div', { class: 'vihje' }, 'Näin sivu löytyy pelin kaupasta: avaa kauppa ja kulje yllä olevaa polkua.'));
+      sisalto.append(el('div', { class: 'ruudukko', style: 'margin-top:10px' }, j.tarjoukset.map(t => kortti(t.esine, { korostus: t.korostus, nimi: t.nimi, sivulla: true }))));
+      const k = $('korostettu'); if (k) k.scrollIntoView({ block: 'center' });
+    } else {
+      naytaTila(''); sisalto.innerHTML = '';
+      sisalto.append(el('div', { class: 'tila info' }, 'Kirjoita hakukenttään esimerkiksi väri, materiaali tai mikä esine on, ja paina Enter. Jokaisen tuloksen alla näkyy, miltä kaupan sivulta sen löytää.'));
+    }
+  } catch (e) {
+    if (oma !== ajo) return;
+    naytaTila(e.message, 'virhe');
+  }
+}
+
+// ---- tapahtumat ----
+$('hakulomake').addEventListener('submit', ev => { ev.preventDefault(); const q = $('q').value.trim(); if (!q) { naytaTila('Kirjoita ensin, mitä etsit.'); return; } $('q').blur(); siirry('haku', { q }); });
+for (const e of ESIMERKIT) $('esimerkit').append(el('button', { type: 'button', class: 'chip', onclick: () => { $('q').value = e; siirry('haku', { q: e }); } }, e));
+function asetusMuuttui() { tallenna(); if (/^#(haku|samat)/.test(location.hash)) nayta(); }
+slider.addEventListener('input', paivitaMaara);
+slider.addEventListener('change', asetusMuuttui);
+$('osasto').addEventListener('change', () => { taytaAla(''); asetusMuuttui(); });
+$('alaosasto').addEventListener('change', asetusMuuttui);
+$('kauppa').addEventListener('change', asetusMuuttui);
+for (const r of document.querySelectorAll('input[name=tyyppi], .omin')) r.addEventListener('change', asetusMuuttui);
+if (window.innerWidth > 700) $('rajaus').open = true;
+window.addEventListener('hashchange', nayta);
+lataaOsastot().then(() => nayta());
+fetch(API + '/api/terveys').then(r => { if (!r.ok) throw new Error(); return r.json(); }).then(t => { if (!t.ladattu && !location.hash) naytaTila('Hakemisto latautuu vielä. Ensimmäinen haku voi kestää noin 10-15 sekuntia.'); }).catch(() => { if (!location.hash) naytaTila(PALVELIN_POIS, 'virhe'); });
+</script>
+</body>
+</html>
