@@ -29,6 +29,17 @@
   .ryhma-otsikko { font-weight: 600; margin-bottom: 4px; }
   .maara { background: #fff; border: 1px solid var(--raja); border-radius: 8px; padding: 8px 12px; margin: 10px 0 4px; }
   .maara label { display: block; }
+  .maara-rivi { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; }
+  .maara-rivi label.tarkka { font-size: .9em; color: #555; }
+  .maara-rivi input[type=number] { width: 6.5em; font-size: 1em; padding: 4px 6px; border: 1px solid var(--raja); border-radius: 6px; }
+  .osto { margin-top: 6px; padding: 6px 8px; background: #f6f3ec; border-radius: 6px; font-size: .9em; }
+  .osto .varoitus { color: #8a3b00; font-weight: 600; margin-bottom: 4px; }
+  .osto .ostorivi { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .osto input[type=number] { width: 5.5em; padding: 4px 6px; border: 1px solid var(--raja); border-radius: 6px; font-size: 1em; }
+  .osto .este { color: #666; }
+  .patka { margin-top: 6px; }
+  .patka ol { margin: 4px 0 6px 1.2em; padding: 0; }
+  .patka textarea { width: 100%; height: 160px; font-family: ui-monospace, Consolas, monospace; font-size: 11px; box-sizing: border-box; }
   .maara output { font-weight: 700; color: var(--korostus); font-size: 1.15em; }
   .maara input[type=range] { width: 100%; height: 28px; }
   .tila { padding: 12px; border-radius: 8px; margin: 10px 0; }
@@ -77,9 +88,12 @@
     <button class="paa" type="submit">Hae</button>
   </form>
   <div class="maara">
-    <label for="maara" class="ryhma-otsikko">Montako esinettä näytetään: <output id="maaraNaytto">10</output></label>
+    <div class="maara-rivi">
+      <label for="maara" class="ryhma-otsikko">Montako esinettä näytetään: <output id="maaraNaytto">10</output></label>
+      <label class="tarkka">tai tarkka luku: <input type="number" id="maaraLuku" min="1" step="1" inputmode="numeric" aria-label="Tarkka määrä"></label>
+    </div>
     <input type="range" id="maara" min="0" step="1">
-    <div class="vihje">Liu'uta oikealle, niin näet enemmän. Ihan oikeassa reunassa näkyvät kaikki.</div>
+    <div class="vihje">Liu'uta oikealle, niin näet enemmän. Ihan oikeassa reunassa näkyvät kaikki. Tarkan luvun voit kirjoittaa ruutuun.</div>
   </div>
   <div class="esimerkit" id="esimerkit"><span>Kokeile:</span></div>
 
@@ -120,12 +134,16 @@
 const PAGES_ORIGIN = 'https://nipanii.github.io';
 const API = location.origin === PAGES_ORIGIN ? 'https://katahaku.49-12-45-218.sslip.io' : '';
 const PALVELIN_POIS = 'Haku ei ole nyt käytössä (palvelin on pois päältä). Yritä myöhemmin uudelleen.';
-const piirtoValmis = new Promise(ok => {
-  const s = document.createElement('script');
-  s.src = API + '/piirto.js';
-  s.onload = () => ok(true); s.onerror = () => ok(false);   // ilman piirtäjää kortit näyttävät pienen ikonin
-  document.head.append(s);
-});
+function lataaSkripti(nimi) {
+  return new Promise(ok => {
+    const s = document.createElement('script');
+    s.src = API + '/' + nimi;
+    s.onload = () => ok(true); s.onerror = () => ok(false);
+    document.head.append(s);
+  });
+}
+const piirtoValmis = lataaSkripti('piirto.js');   // ilman piirtäjää kortit näyttävät pienen ikonin
+const patkaValmis = lataaSkripti('patka.js');     // osto- ja avauspätkät (kierros 3)
 // Liukusäätimen askeleet: valintoja, ei rajoja; viimeinen = kaikki (kp 16.12.2026 15:31 "slider millä on helppo nostaa määrää").
 const ASKELEET = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30, 40, 50, 75, 100, 150, 200, 300, 500, 1000, 'kaikki'];
 const OLETUS_N = 10;   // kp 16.12.2026 15:31 "Oletus vaikka 10 esinettä"
@@ -148,12 +166,17 @@ function el(tag, attrs, ...lapset) {
 const tallennettu = (() => { try { return JSON.parse(localStorage.getItem('katahaku-asetukset') || '{}'); } catch (e) { return {}; } })();
 const slider = $('maara');
 slider.max = String(ASKELEET.length - 1);
-slider.value = String(ASKELEET.indexOf(tallennettu.n !== undefined && ASKELEET.includes(tallennettu.n) ? tallennettu.n : OLETUS_N));
+const tarkkaOk = x => Number.isInteger(x) && x >= 1;   // ei ylärajaa (kp 16.12.2026 16:16): suurin hyödyllinen = osumien määrä = "kaikki"
+let tarkkaN = null;   // numerokenttään kirjoitettu luku, joka ei ole säätimen askel
+if (tallennettu.n !== undefined && ASKELEET.includes(tallennettu.n)) slider.value = String(ASKELEET.indexOf(tallennettu.n));
+else if (tarkkaOk(tallennettu.n)) { tarkkaN = tallennettu.n; slider.value = String(lahinAskel(tarkkaN)); }
+else slider.value = String(ASKELEET.indexOf(OLETUS_N));
+function lahinAskel(n) { let i = 0; for (let j = 0; j < ASKELEET.length - 1; j++) if (ASKELEET[j] <= n) i = j; return i; }
 if (tallennettu.kauppa === false) $('kauppa').checked = false;
 if (tallennettu.tyyppi) for (const r of document.querySelectorAll('input[name=tyyppi]')) r.checked = r.value === tallennettu.tyyppi;
 for (const c of document.querySelectorAll('.omin')) c.checked = (tallennettu.omin || []).includes(c.value);
-function nArvo() { return ASKELEET[Number(slider.value)]; }
-function paivitaMaara() { const v = nArvo(); $('maaraNaytto').textContent = v === 'kaikki' ? 'kaikki' : String(v); }
+function nArvo() { return tarkkaN !== null ? tarkkaN : ASKELEET[Number(slider.value)]; }
+function paivitaMaara() { const v = nArvo(); $('maaraNaytto').textContent = v === 'kaikki' ? 'kaikki' : String(v); if (document.activeElement !== $('maaraLuku')) $('maaraLuku').value = v === 'kaikki' ? '' : String(v); $('maaraLuku').placeholder = v === 'kaikki' ? 'kaikki' : ''; }
 paivitaMaara();
 
 function asetukset() {
@@ -295,8 +318,9 @@ function kortti(k, opt = {}) {
     if (!k.sijainnit.length) mista.append(el('div', { class: 'eikaupassa' }, 'Ei kaupassa'));
     for (const s of k.sijainnit) {
       mista.append(el('div', { class: 'rivi' }, el('span', {}, polkuTeksti(s.polku)), el('button', { type: 'button', onclick: () => siirry('sivu', { page: s.page, korosta: s.furniId }) }, 'Näytä kauppasivu')));
+      mista.append(ostoToiminnot({ sivu: s.page, tarjous: s.offerId, nimi: k.nimi, polku: s.polku, nakyva: s.nakyva, kolikot: s.kolikot, pisteet: s.pisteet, vip: s.vip, rajoitettu: s.rajoitettu, ptype: s.ptype }));
     }
-  }
+  } else if (opt.tarjous) mista.append(ostoToiminnot(opt.tarjous));
   c.append(mista);
   const napit = el('div', { class: 'napit' });
   napit.append(el('button', { type: 'button', disabled: k.vertailuId === null, title: k.vertailuId === null ? 'Tästä esineestä ei ole kuvaa vertailuun' : null, onclick: () => siirry('samat', { id: k.id }) }, 'Näytä samankaltaiset'));
@@ -306,11 +330,40 @@ function kortti(k, opt = {}) {
   if (k.cls) c.append(el('div', { class: 'cls', title: 'tekninen nimi (classname)' }, k.cls));
   return c;
 }
+// ---- osta / avaa kauppa pelissä (kierros 3, kp 16.12.2026 16:12): sivu antaa pätkän, pelaaja ajaa sen itse pelin konsolissa ----
+function ostoToiminnot(t) {
+  const laatikko = el('div', { class: 'osto' });
+  (async () => {
+    if (!(await patkaValmis) || !window.KatahakuPatka) return;   // ilman palvelinta ei pätkiä
+    const P = window.KatahakuPatka;
+    for (const v of P.varoitukset(t)) laatikko.append(el('div', { class: 'varoitus' }, '⚠ ' + v));
+    const syy = P.este(t);
+    if (syy) { laatikko.append(el('div', { class: 'este' }, syy)); return; }
+    const paneeli = el('div', { class: 'patka' });
+    const nayta = (otsikko, koodi) => {
+      paneeli.innerHTML = '';
+      const ta = el('textarea', { readonly: true, spellcheck: 'false', 'aria-label': otsikko });
+      ta.value = koodi;
+      const kb = el('button', { type: 'button', onclick: () => kopioi(koodi, kb) }, 'Kopioi');
+      paneeli.append(el('strong', {}, otsikko), el('ol', {}, P.OHJE.map(r => el('li', {}, r.replace(/^\d+\.\s*/, '')))), ta, el('div', { class: 'napit' }, kb, el('button', { type: 'button', onclick: () => { paneeli.innerHTML = ''; } }, 'Sulje')));
+    };
+    const maara = el('input', { type: 'number', min: '1', step: '1', value: '1', inputmode: 'numeric', 'aria-label': 'Montako ostetaan' });
+    const virhe = el('div', { class: 'este' });
+    const osta = el('button', { type: 'button', onclick: () => {
+      virhe.textContent = '';
+      try { nayta('Osta ' + maara.value + ' kpl: liitä tämä pelin konsoliin', P.ostoPatka(t, Number(maara.value))); }
+      catch (e) { virhe.textContent = e.message; }
+    } }, 'Osta');
+    const avaa = el('button', { type: 'button', onclick: () => nayta('Avaa kauppa tällä sivulla: liitä tämä pelin konsoliin', P.avausPatka(t)) }, 'Avaa kauppa tässä sivussa');
+    laatikko.append(el('div', { class: 'ostorivi' }, maara, osta, avaa), virhe, paneeli);
+  })();
+  return laatikko;
+}
 function osio(otsikko, data, tyhjaTeksti) {
   const wrap = el('section');
   if (data.virhe) { wrap.append(el('h2', {}, otsikko), el('div', { class: 'tila virhe' }, 'Tämä osa hausta ei juuri nyt toimi.')); return wrap; }
   wrap.append(el('h2', {}, otsikko, ' ', el('small', {}, `(näytetään ${data.osumat.length} / ${data.yhteensa})`)));
-  if (!data.osumat.length) { wrap.append(el('div', { class: 'tila info' }, tyhjaTeksti)); return wrap; }
+  if (!data.osumat.length) { wrap.append(el('div', { class: 'tila info' }, (!data.yhteensa && data.joYlla > 0) ? 'Kaikki ulkonäöltään sopivat esineet näkyvät jo yllä.' : tyhjaTeksti)); return wrap; }
   wrap.append(el('div', { class: 'ruudukko' }, data.osumat.map(k => kortti(k))));
   return wrap;
 }
@@ -354,7 +407,7 @@ async function nayta() {
       sisalto.append(el('div', { class: 'takaisin' }, el('button', { type: 'button', onclick: () => history.back() }, '← Takaisin')));
       sisalto.append(el('h2', {}, polkuTeksti(j.polku), ' ', el('small', {}, `(${j.tarjoukset.length} tuotetta tällä sivulla)`)));
       sisalto.append(el('div', { class: 'vihje' }, 'Näin sivu löytyy pelin kaupasta: avaa kauppa ja kulje yllä olevaa polkua.'));
-      sisalto.append(el('div', { class: 'ruudukko', style: 'margin-top:10px' }, j.tarjoukset.map(t => kortti(t.esine, { korostus: t.korostus, nimi: t.nimi, sivulla: true }))));
+      sisalto.append(el('div', { class: 'ruudukko', style: 'margin-top:10px' }, j.tarjoukset.map(t => kortti(t.esine, { korostus: t.korostus, nimi: t.nimi, sivulla: true, tarjous: { sivu: j.page, tarjous: t.offerId, nimi: t.nimi, polku: j.polku, nakyva: j.nakyva, kolikot: t.kolikot, pisteet: t.pisteet, vip: t.vip, rajoitettu: t.rajoitettu, ptype: t.ptype } }))));
       const k = $('korostettu'); if (k) k.scrollIntoView({ block: 'center' });
     } else {
       naytaTila(''); sisalto.innerHTML = '';
@@ -370,7 +423,15 @@ async function nayta() {
 $('hakulomake').addEventListener('submit', ev => { ev.preventDefault(); const q = $('q').value.trim(); if (!q) { naytaTila('Kirjoita ensin, mitä etsit.'); return; } $('q').blur(); siirry('haku', { q }); });
 for (const e of ESIMERKIT) $('esimerkit').append(el('button', { type: 'button', class: 'chip', onclick: () => { $('q').value = e; siirry('haku', { q: e }); } }, e));
 function asetusMuuttui() { tallenna(); if (/^#(haku|samat)/.test(location.hash)) nayta(); }
-slider.addEventListener('input', paivitaMaara);
+slider.addEventListener('input', () => { tarkkaN = null; paivitaMaara(); });
+$('maaraLuku').addEventListener('change', () => {
+  const v = Number($('maaraLuku').value);
+  if (!tarkkaOk(v)) { paivitaMaara(); return; }   // tyhjä tai virheellinen: palataan säätimen arvoon
+  if (ASKELEET.includes(v)) { tarkkaN = null; slider.value = String(ASKELEET.indexOf(v)); }
+  else { tarkkaN = v; slider.value = String(lahinAskel(v)); }
+  paivitaMaara(); asetusMuuttui();
+});
+$('maaraLuku').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); $('maaraLuku').blur(); } });
 slider.addEventListener('change', asetusMuuttui);
 $('osasto').addEventListener('change', () => { taytaAla(''); asetusMuuttui(); });
 $('alaosasto').addEventListener('change', asetusMuuttui);
