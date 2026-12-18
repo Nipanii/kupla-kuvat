@@ -265,6 +265,30 @@ dj.palauta(() =&gt; { käynnissä = false; });</code></pre>
 </li>
 <li><strong>Väärä canvas</strong> ja <strong>zoom</strong>: ks. R.1.
 </li></ul>
+<p><strong>Esimerkki: hahmot grafiikan päälle (pyyhintä apukankaalla).</strong> Piirrä oma grafiikka ensin näkymättömälle apukankaalle, pyyhi siitä jokaisen hahmon kuva-alue ja kopioi vasta sitten näkyvään kerrokseen. Hahmot näkyvät silloin grafiikan päällä. Shooter tekee saman tiimirenkaille, mutta pyyhkii hahmon ruudun levyisen kaistan (Shooter 1.4.1, 1.12.0 r. 893-920); alla oleva muunnelma käyttää hahmon tarkkaa rajauslaatikkoa (R.1), joka seuraa zoomia ja liikettä.</p>
+<pre><code class="language-js">const RE = window.NitroDevTools.roomEngine, huone = RE.activeRoomId;
+// kerros = koko ikkunan kokoinen position:fixed-kangas kuten R.6:n esimerkissä
+const apu = document.createElement('canvas'), actx = apu.getContext('2d');
+function piirraKehys(ctx, W, H) {                     // ctx = näkyvän kerroksen konteksti
+  if (apu.width !== W || apu.height !== H) { apu.width = W; apu.height = H; }
+  actx.clearRect(0, 0, W, H);
+  piirraOmaGrafiikka(actx);                           // tornit, viholliset, ammukset
+  const kangas = document.querySelector('.roomView-background &gt; canvas'), k = kangas.getBoundingClientRect();
+  const kx = k.width / kangas.width, ky = k.height / kangas.height;   // kankaan pikselit -&gt; sivun pikselit (zoom, R.1)
+  for (const o of RE.getRoomObjects(huone, 100)) {    // 100 = hahmot (käyttäjät, botit, lemmikit)
+    const r = RE.getRoomObjectBoundingRectangle(huone, o.id, 100, 1);
+    if (r &amp;&amp; r.width &gt; 0) actx.clearRect(k.left + r.x * kx, k.top + r.y * ky, r.width * kx, r.height * ky);
+  }
+  ctx.clearRect(0, 0, W, H);
+  ctx.drawImage(apu, 0, 0);
+}
+</code></pre>
+<ul>
+<li><strong>Kaikki hahmot vai vain edessä olevat:</strong> esimerkki pyyhkii jokaisen hahmon, joten grafiikka on aina hahmojen takana. Jos kohteen pitää olla hahmon edessä, kun se on lähempänä kameraa, pyyhi vain ne hahmot, joiden ruudun <code>x + y</code> on suurempi kuin kohteen (huoneen syvyysjärjestys kasvaa kohti katsojaa).</li>
+<li><strong>Rajauslaatikko on suorakaide:</strong> hahmon ympäriltä pyyhkiytyy myös läpinäkyvää reunaa. Shooter kaventaa kaistaa sivuilta (r. 917); tarkempaan rajaukseen tarvitaan paikalliset oliot (R.3, R.5), jotka peli järjestää itse.</li>
+<li><strong>Kalusteet</strong> eivät peitä grafiikkaa tällä tavalla; sama pyyhintä toimii niille kategorialla 10 (Shooter tekee sen ensiapupakkauksille läpikuultavana, 1.11.3).</li>
+</ul>
+
 <h2 id="r-7-kamera">R.7 Kamera</h2>
 <p><code>RE.setRoomInstanceRenderingCanvasOffset(huone, 1, piste)</code> siirtää näkymää samaan tapaan kuin hiirellä raahaaminen (<code>RoomEngine.ts:539-559</code>); nykyinen siirto <code>RE.getRoomInstanceRenderingCanvasOffset(huone, 1)</code> (<code>:528</code>). Piste on sama <code>Point</code>-olio, jonka getteri palauttaa, joten sitä voi muokata ja antaa takaisin. <strong>Käytetty</strong> (kameralukko-skripti, <code>kameralukko.user.js:65</code>; sama ydin on Shooterissa, 1.12.0 r. 956-971).</p>
 <p><strong>Ansa:</strong> client siirtää kameraa itsekin, kun oma hahmo kävelee (<code>RoomEngine.ts:891</code>, <code>updateRoomCameras</code> <code>:1290</code>). Kameralukko ohittaa tämän korvaamalla moottorin yksityisen metodin (<code>kameralukko.user.js:88-90</code>), mikä on sisäinen rakenne ja voi muuttua. Uudelleenasennettu skripti jätti kääreen kutsumaan vanhaa kopiota; kääre kannattaa kirjoittaa niin, että se kutsuu aina uusimman asennuksen funktiota (Shooter 0.7.1, r. 973-985). Zoomaus: <code>RE.setRoomInstanceRenderingCanvasScale</code> (<code>:489</code>); clientin zoom-ohjain käärii sen (<code>RoomZoomController.ts:13-14</code>), joten käytä clientin omia zoom-nappeja tai -komentoa mieluummin kuin tätä.</p>
