@@ -243,7 +243,7 @@ dj.palauta(() =&gt; RE.removeRoomObjectFloor(huone, id));</code></pre>
 <p><strong>Käytetty:</strong> huone-efektien pimeys ja valot omina kankainaan, valot leikattu pimeydestä <code>globalCompositeOperation = 'destination-out'</code>; Kupla Shooterin luodit, HP-palkit ja tiimirenkaat; merkit pelaajien päällä (<code>ohjain.user.js:1140-1170</code>); ruutujen koordinaatit (debug-näkymä).</p>
 <pre><code>const kerros = document.createElement('canvas');
 kerros.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:1';
-dj.lisaa(kerros);   // Resin ohjeen tapa lisätä oma elementti
+dj.lisaa(document.body, kerros);   // lisaa(parent, element) = parent.append(element), kumoutuu itse (MessengerCodeRun.ts:122-128)
 let käynnissä = true;
 const piirrä = () =&gt; {
   if (!käynnissä) return;
