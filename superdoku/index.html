@@ -35,7 +35,8 @@ a{color:#2457c5}li{margin:.2em 0}</style>
 <li><a href="#p-3-ajoympäristö-ja-dj-apuri">P.3 Ajoympäristö ja dj-apuri</a></li>
 <li><a href="#p-4-puhdas-kumoaminen">P.4 Puhdas kumoaminen</a></li>
 <li><a href="#p-5-turvallisuus-ja-rajat">P.5 Turvallisuus ja rajat</a></li>
-<li><a href="#p-6-kun-jokin-ei-toimi">P.6 Kun jokin ei toimi</a></li></ul>
+<li><a href="#p-6-kun-jokin-ei-toimi">P.6 Kun jokin ei toimi</a></li>
+<li><a href="#p-7-huonemoottorin-skripti">P.7 Huonemoottorin skripti</a></li></ul>
 </li>
 <li><a href="#osa-h-hotellin-tiedot-chat-ja-paketit">Osa H. Hotellin tiedot, chat ja paketit</a><ul>
 <li><a href="#h-1-huonemoottori-huone-käyttäjät-ja-kalusteet">H.1 Huonemoottori, huone, käyttäjät ja kalusteet</a></li>
@@ -189,6 +190,15 @@ a{color:#2457c5}li{margin:.2em 0}</style>
 <tr><td>koodi toimii vanhana versiona</td><td>ks. P.2 "Uusi versio"</td></tr>
 <tr><td>radiokanavasta ei kuulu ääntä</td><td>osoitteen pitää olla <code>https://</code>; HLS (<code>.m3u8</code>) ei toimi pelkällä <code>Audio</code>-oliolla Chromessa tai Firefoxissa</td></tr>
 </tbody></table>
+<h2 id="p-7-huonemoottorin-skripti">P.7 Huonemoottorin skripti</h2>
+<p>Kortin lisäksi skripti voi ajaa huoneen omana skriptinä: huone-efektien moottori ajaa sen jokaisella, joka tulee huoneeseen. (Tämä moottori on eri asia kuin osan H <code>roomEngine</code>, jota tekstissä kutsutaan myös huonemoottoriksi.) Erot korttiin:</p>
+<ul>
+<li><strong>Käynnistyy kaikille.</strong> Toisin kuin kortissa (P.1), pelaaja ei paina mitään: skripti käynnistyy jokaisella huoneeseen tulijalla ja pysähtyy, kun hän lähtee huoneesta. Kirjoita se siis niin, että se on turvallinen ja siisti jokaiselle kävijälle.</li>
+<li><strong>dj-apuri on käytössä.</strong> Skripti ajetaan sovittimen sisällä, jossa on sama <code>dj</code> kuin kortissa (P.3): <code>lisaa</code>, <code>kuuntele</code>, <code>tyyli</code>, <code>palauta</code>, <code>aseta</code> ja <code>korvaa</code>. Ylätason <code>return</code> toimii kuten kortissa. Kun pelaaja lähtee huoneesta, sovitin ajaa purkuaskeleet uusimmasta vanhimpaan (P.4); jos skripti palauttaa funktion, sekin ajetaan purussa.</li>
+<li><strong>Ylätason <code>await</code> ei toimi.</strong> Sovitin ajaa koodin tavallisena funktiona, ei async-funktiona kuten kortti. Käytä <code>.then(...)</code> tai oma <code>(async () =&gt; { ... })()</code>, ja rekisteröi sen siivous <code>dj.palauta</code>lla.</li>
+<li><strong>Hahmo ja kanvas odotetaan.</strong> Moottori käynnistää skriptin jo silloin, kun huonetta vasta luodaan. Sovitin ajaa koodin vasta, kun huone on aktiivinen ja sen kanvas sekä pelaajan oma hahmo ovat olemassa, joten skripti voi lukea ne heti alussa (H.1). Jos skripti tarvitsee muuta, mikä latautuu myöhemmin (esim. kalusteet), odota sitä itse.</li>
+<li><strong>Koodimuutos käynnistää skriptin uudelleen kaikilta.</strong> Kun uusi versio julkaistaan, moottori huomaa muutoksen seuraavalla tarkistuksellaan, purkaa vanhan version ja käynnistää uuden jokaisella huoneessa olevalla. Tallenna siis tila, jonka pitää säilyä, muualle kuin skriptin muuttujiin, tai hyväksy että se nollautuu.</li>
+<li><strong>Konsoli:</strong> sovitin kirjoittaa <code>[huone &lt;id&gt;] peli käynnissä</code>, <code>[huone &lt;id&gt;] peli kaatui</code> tai <code>[huone &lt;id&gt;] purettu</code>. Niistä näet, käynnistyikö skripti.</li></ul>
 <h1 id="osa-h-hotellin-tiedot-chat-ja-paketit">Osa H. Hotellin tiedot, chat ja paketit</h1>
 <p>Tämä osa yhdistää Resin ohjeen kohdan 10 ja meidän täydennyksen (issue #1251). Resin ohjeessa on reitit ja esimerkit, issuessa lisäksi lähderivit; tämän osan rivinumerot ovat issuesta (client-commit <code>154d3694ad14</code>). Merkintä <strong>Mitattu 18.12.2026</strong> tarkoittaa issuen elävää lukutarkistusta.</p>
 <p><strong>Sisäiset kentät:</strong> alaviivalla alkavat kentät (<code>_roomSessionManager</code>, <code>_sessionDataManager</code>, <code>_messages</code>, <code>_cryptoState</code>) ovat clientin sisäisiä ja voivat muuttua päivityksessä. Tarkista aina, että olio on olemassa (<code>?.</code>), ja siivoa jokainen kuuntelija <code>dj.palauta</code>lla (Resin ohje, kohta 10).</p>
