@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kupla-skriptit: renderöinti ja grafiikka, ja opit Kupla Shooterista ja zombipelistä</title>
+<style>body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:920px;margin:0 auto;padding:16px 20px 60px;line-height:1.55;color:#1d2330;background:#fafbfc}
+h1{border-bottom:2px solid #d0d7e2;padding-bottom:4px;margin-top:2.2em}h1:first-child{margin-top:.4em}h2{margin-top:1.8em;border-bottom:1px solid #e3e8ef;padding-bottom:2px}h3{margin-top:1.4em}
+code{background:#eef1f6;padding:1px 4px;border-radius:4px;font-size:.92em}pre{background:#1e2430;color:#e8ecf3;padding:12px 14px;border-radius:8px;overflow-x:auto;line-height:1.4}pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95em}th,td{border:1px solid #d6dce6;padding:6px 8px;vertical-align:top;text-align:left}th{background:#eef1f6}
+a{color:#2457c5}li{margin:.2em 0}</style>
+</head>
+<body>
+<h1 id="kupla-skriptit-renderöinti-ja-grafiikka-ja-opit-kupla-shooterista-ja-zombipelistä">Kupla-skriptit: renderöinti ja grafiikka, ja opit Kupla Shooterista ja zombipelistä</h1>
+<p>Tämä sivu täydentää Resin Messenger-skriptiohjetta (<a href="https://kupla.cc/docs/messenger-scripts.html">https://kupla.cc/docs/messenger-scripts.html</a>) kahdella osalla. Osa 1 kertoo, mitä skripti voi muuttaa ruudulla huonemoottorin kautta. Osa 2 kertoo, miten Kupla Shooter ja zombipeli tehtiin pelkillä client-skripteillä, ja mitkä virheet maksoivat eniten.</p>
+<p><strong>Lähteet ja merkinnät</strong></p>
+<ul>
+<li>Clientin lähdepolut ovat clientin lähdepuussa (commit <code>d5eec653d009</code>, 18.12.2026). <code>Nitro_Render_V3/packages/room/src/</code> lyhennetään <code>packages/room/src/</code>, ja pelkkä tiedostonimi (esim. <code>RoomEngine.ts</code>) tarkoittaa tätä hakemistoa.
+</li>
+<li>Meidän skripteihin viitataan skriptin nimellä, versiolla ja rivillä (esim. <em>Shooter 1.12.0, r. 1155-1160</em>). Päivämäärät ovat kehityspäiväkirjasta.
+</li>
+<li><strong>Käytetty</strong> = lähderivi luettu, ja sama kutsu on ollut käytössä toimivassa skriptissä (päivä suluissa). Sitä ei ajettu tätä sivua varten uudelleen.
+</li>
+<li><strong>Vain lähde</strong> = luettu lähdekoodista, ei kokeiltu.
+</li></ul>
+<h2 id="sisällys">Sisällys</h2>
+<ul>
+<li><a href="#osa-1-renderöinti-ja-grafiikka">Osa 1. Renderöinti ja grafiikka</a>
+<ul>
+<li><a href="#r-0-miten-kuva-syntyy">R.0 Miten kuva syntyy</a>
+</li>
+<li><a href="#r-1-huoneen-piirtopinta-ja-ruutukoordinaatit">R.1 Huoneen piirtopinta ja ruutukoordinaatit</a>
+</li>
+<li><a href="#r-2-olioiden-sävy-läpinäkyvyys-ja-piilotus-sprite-tietueet">R.2 Olioiden sävy, läpinäkyvyys ja piilotus</a>
+</li>
+<li><a href="#r-3-paikalliset-hahmot-vain-omassa-näkymässä">R.3 Paikalliset hahmot</a>
+</li>
+<li><a href="#r-4-hahmon-tila-omassa-näkymässä-asento-tanssi-efekti-asu">R.4 Hahmon tila omassa näkymässä</a>
+</li>
+<li><a href="#r-5-paikalliset-kalusteet-esikatselu">R.5 Paikalliset kalusteet</a>
+</li>
+<li><a href="#r-6-oma-piirtokerros-huoneen-päälle-dom">R.6 Oma piirtokerros huoneen päälle</a>
+</li>
+<li><a href="#r-7-kamera">R.7 Kamera</a>
+</li>
+<li><a href="#r-8-kuvat-huone-hahmo-tai-kaluste-kuvaksi">R.8 Kuvat: huone, hahmo tai kaluste kuvaksi</a>
+</li>
+<li><a href="#r-9-piilotettu-välilehti">R.9 Piilotettu välilehti</a>
+</li>
+<li><a href="#r-10-mitä-ei-tavoiteta-suoraan">R.10 Mitä ei tavoiteta suoraan</a>
+</li>
+<li><a href="#r-11-tiivistelmä">R.11 Tiivistelmä</a>
+</li></ul>
+</li>
+<li><a href="#osa-2-opit-kupla-shooter-ja-zombipeli-miten-ne-toteutettiin">Osa 2. Opit: Kupla Shooter ja zombipeli</a>
+<ul>
+<li><a href="#s-0-mitä-tehtiin">S.0 Mitä tehtiin</a>
+</li>
+<li><a href="#s-1-arkkitehtuuri-mikä-on-paikallista-ja-mikä-jaetaan">S.1 Arkkitehtuuri: mikä on paikallista ja mikä jaetaan</a>
+</li>
+<li><a href="#s-2-palvelimen-rajat-purskeraja-ja-rinnakkainen-käsittely">S.2 Palvelimen rajat: purskeraja ja rinnakkainen käsittely</a>
+</li>
+<li><a href="#s-3-tähtäys-ja-ampuminen">S.3 Tähtäys ja ampuminen</a>
+</li>
+<li><a href="#s-4-osumantarkistus">S.4 Osumantarkistus</a>
+</li>
+<li><a href="#s-5-liike-wasd-ja-kamera">S.5 Liike, WASD ja kamera</a>
+</li>
+<li><a href="#s-6-kuolema-ja-syötteen-esto">S.6 Kuolema ja syötteen esto</a>
+</li>
+<li><a href="#s-7-tiimit-pelimuodot-ja-isäntä">S.7 Tiimit, pelimuodot ja isäntä</a>
+</li>
+<li><a href="#s-8-liittyminen-ja-aula">S.8 Liittyminen ja aula</a>
+</li>
+<li><a href="#s-9-synkronointi-pelaajien-välillä">S.9 Synkronointi pelaajien välillä</a>
+</li>
+<li><a href="#s-10-jakelu">S.10 Jakelu</a>
+</li>
+<li><a href="#s-11-suorituskyky">S.11 Suorituskyky</a>
+</li>
+<li><a href="#s-12-kalleimmat-ansat">S.12 Kalleimmat ansat</a>
+</li></ul>
+</li></ul>
+<h1 id="osa-1-renderöinti-ja-grafiikka">Osa 1. Renderöinti ja grafiikka</h1>
+<p><strong>Kaikki tämän osan muutokset näkyvät vain omalla ruudullasi.</strong> Mikään kohta ei muuta huonetta palvelimella, eikä kukaan muu näe muutosta, ellei hänellä ole sama skripti päällä. Jos jokin kutsu voi silti lähettää paketin palvelimelle, se on kerrottu kohdan ansoissa.</p>
+<h2 id="r-0-miten-kuva-syntyy">R.0 Miten kuva syntyy</h2>
+<ol>
+<li>Clientin ajastin (PIXI:n Ticker) ajaa joka ruudulla huonemoottorin päivityksen <code>GetRoomEngine().update(ticker)</code> ja sen jälkeen piirron <code>RenderStageIfChanged(...)</code> (<code>DarkUI/src/daybreak/runtime.ts:135-150</code>).
+</li>
+<li>Huonemoottorin päivitys käsittelee jonossa olevat kalusteet, päivittää jokaisen huoneolion visualisoinnin ja kameran (<code>RoomEngine.ts:872-893</code>).
+</li>
+<li>Jokaisella huoneoliolla (<code>RE.getRoomObject(...)</code>) on <code>visualization</code>, ja sillä on lista <code>sprites</code> (<code>packages/room/src/object/visualization/RoomObjectSpriteVisualization.ts:375</code>). Nämä ovat moottorin omia sprite-tietueita (<code>RoomObjectSprite</code>), eivät vielä PIXI-olioita.
+</li>
+<li>Huoneen piirtopinta (<code>RoomSpriteCanvas</code>) kopioi jokaisen muuttuneen tietueen PIXI-spriteen: <code>alpha / 255</code>, <code>color</code> -&gt; <code>tint</code>, <code>blendMode</code>, <code>filters</code>, tekstuuri (<code>renderer/RoomSpriteCanvas.ts:862-879</code>; uusi sprite <code>:1036-1050</code>).
+</li>
+<li>PIXI-spritet ovat säiliössä <code>canvas.display</code>, joka on säiliön <code>canvas.master</code> sisällä (<code>RoomSpriteCanvas.ts:99-115</code>, getterit <code>:1647-1655</code>). DarkUI lisää <code>master</code>-säiliön ensimmäiseksi lapseksi huoneen taustaspriten ja huoneen värisuotimen (<code>DarkUI/src/hooks/rooms/useRoom.ts:334-345</code>).
+</li>
+<li>Piirtovahti (Stage Render Gate) piirtää ruudun vain silloin, kun PIXI huomaa jonkin muuttuneen (<code>Nitro_Render_V3/packages/utils/src/StageRenderGate.ts:1-17</code>).
+</li></ol>
+<p>Skripti pääsee käsiksi kohtiin 3-5. PIXI-kirjastoa, sen Tickeriä, renderöijää tai stagea ei ole <code>window</code>-oliossa (ks. R.10).</p>
+<pre><code>// Yhteinen alku tämän osan esimerkeille
+const RE = window.NitroDevTools &amp;&amp; window.NitroDevTools.roomEngine;
+const huone = RE &amp;&amp; RE.activeRoomId;
+const kangas = RE &amp;&amp; RE.getRoomInstanceRenderingCanvas(huone, 1);   // huoneen piirtopinta; client käyttää id:tä 1
+if (!kangas) { console.warn('Et ole huoneessa'); return; }
+// Vector3d-luokka: client ei anna sitä ikkunaan, joten se otetaan olemassa olevan olion sijainnista
+const esim = (RE.getRoomObjects(huone, 10) || [])[0] || (RE.getRoomObjects(huone, 100) || [])[0];
+const V = esim &amp;&amp; esim.getLocation().constructor;</code></pre>
+<p>Lähteet: <code>getRoomInstanceRenderingCanvas</code> <code>RoomEngine.ts:504</code>; client luo piirtopinnan id:llä 1 (<code>DarkUI/src/hooks/rooms/useRoom.ts:275</code>, zoom <code>DarkUI/src/api/room/RoomZoomController.ts:24</code>). Vector3d-tapaa (<code>getLocation().constructor</code>) käyttävät meidän sisustuksen esikatselu ja huone-efektiskriptit. <strong>Käytetty.</strong></p>
+<h2 id="r-1-huoneen-piirtopinta-ja-ruutukoordinaatit">R.1 Huoneen piirtopinta ja ruutukoordinaatit</h2>
+<ul>
+<li><strong>Piirtopinnan kentät:</strong> <code>kangas.master</code>, <code>kangas.display</code> (PIXI-säiliöt), <code>kangas.scale</code> (zoom-taso), <code>kangas.screenOffsetX</code> / <code>screenOffsetY</code> (kameran siirto), <code>kangas.geometry</code> (<code>RoomSpriteCanvas.ts:1642-1686</code>). <strong>Käytetty</strong> (debug-näkymä, kameralukko).
+</li>
+<li><strong>Huoneolion paikka ruudulla:</strong> <code>RE.getRoomObjectScreenLocation(huone, id, kategoria, 1)</code> palauttaa jalkapisteen ja <code>RE.getRoomObjectBoundingRectangle(huone, id, kategoria, 1)</code> olion kuvan suorakaiteen. Molemmat huomioivat zoomin ja kameran siirron (<code>RoomEngine.ts:3017-3045</code>, <code>:1620-1660</code>). Kategoriat: 10 lattia, 20 seinä, 100 hahmo. <strong>Käytetty</strong> (pään päälle piirretyt merkit).
+</li>
+<li>**Piirtopinnan <code>&lt;canvas&gt;</code>-elementti sivulla:** client liittää renderöijän kankaan elementtiin <code>.roomView-background</code> (<code>DarkUI/src/components/room/RoomView.tsx:158,191</code>). Koordinaatit ovat tämän kankaan vasemmasta yläkulmasta.
+</li></ul>
+<p><strong>Ansa: zoom.</strong> Kun huonetta zoomataan alle tason 1 tai tasojen väliin, client kutistaa kankaan CSS:llä ja käärii huonemoottorin metodit <code>getRoomObjectScreenLocation</code> ja <code>getRoomObjectBoundingRectangle</code> niin, että ne palauttavat oikeat ruutukoordinaatit (<code>DarkUI/src/api/room/RoomZoomController.ts:15-17,730-745</code>). **Käytä siis näitä kahta kutsua, älä laske paikkaa itse <code>geometry</code>-oliosta**: oma kaava menee väärin zoomatessa. Meillä kävi juuri näin Kupla Shooterin luotien kanssa zoomilla 2 (korjattu Shooter 1.6.5, 19.10.2026).</p>
+<p><strong>Ansa: väärä canvas.</strong> Sivulla on useita <code>&lt;canvas&gt;</code>-elementtejä; esimerkiksi tavaraluettelon esikatselu on oma kankaansa, ja se voi olla jopa suurempi kuin huoneen kangas. Meidän merkit seurasivat kahdesti tavaraluetteloikkunaa, kun kangas valittiin koon perusteella (ohjain-skripti, <code>ohjain.user.js:1156-1161</code>). Valitse <code>.roomView-background &gt; canvas</code>.</p>
+<pre><code>// Merkki pelaajan pään päälle (oma DOM-kerros; ks. R.6)
+const ud = RE._roomSessionManager.getSession(huone).userDataManager.getUserDataByName('Nimi');
+const laatikko = ud &amp;&amp; RE.getRoomObjectBoundingRectangle(huone, ud.roomIndex, 100, 1);
+const cv = document.querySelector('.roomView-background &gt; canvas');
+if (laatikko &amp;&amp; cv) {
+  const r = cv.getBoundingClientRect();
+  const x = r.left + laatikko.x + laatikko.width / 2, y = r.top + laatikko.y - 6;   // pään yläpuolelle
+  console.log('merkki kohtaan', x, y);
+}</code></pre>
+<h2 id="r-2-olioiden-sävy-läpinäkyvyys-ja-piilotus-sprite-tietueet">R.2 Olioiden sävy, läpinäkyvyys ja piilotus (sprite-tietueet)</h2>
+<p><strong>Mitä saa aikaan:</strong> hahmon tai kalusteen välähdys punaisena, olion piilotus omasta näkymästä, haamumainen läpinäkyvyys.</p>
+<p><strong>Kutsu:</strong> <code>RE.getRoomObject(huone, id, kategoria).visualization.sprites</code> ja jokaisessa sprite-tietueessa kentät <code>color</code> (0xRRGGBB, 0xffffff = ei sävyä), <code>alpha</code> (0-255), <code>visible</code> ja <code>blendMode</code>. Jokainen näistä asettajista merkitsee tietueen muuttuneeksi itse (<code>packages/room/src/object/visualization/RoomObjectSprite.ts:228-235,244-250,258-265,322-328</code>), ja piirtopinta kopioi muutoksen PIXI-spriteen seuraavalla ruudulla (<code>RoomSpriteCanvas.ts:862-879</code>). <code>increaseUpdateCounter()</code> (<code>RoomObjectSprite.ts:47</code>) tekee saman merkinnän; sitä ei tarvita asettajien kanssa. Piirtovahti huomaa sävyn, alfan ja näkyvyyden muutokset (<code>StageRenderGate.ts:4-16,100-129</code>), joten ne näkyvät heti.</p>
+<p><strong>Käytetty:</strong> punainen osumavälähdys hahmolle (Shooter 0.6.0, 19.10.2026; zombipelissä <code>zombit-jaettu.js:1876</code>) ja kalusteen piilotus alfalla 0 (zombipelin rikottavat aidat, <code>zombit-jaettu.js:1012</code>).</p>
+<pre><code>// Välähdä hahmoa punaisena 450 ms (vain omassa näkymässä)
+const välähdä = (roomIndex, väri = 0xff4040, ms = 450) =&gt; {
+  const o = RE.getRoomObject(huone, roomIndex, 100);
+  const spritet = (o &amp;&amp; o.visualization &amp;&amp; o.visualization.sprites) || [];
+  const sävytä = c =&gt; { for (const s of spritet) { if (s.alpha !== 255 || s.blendMode === 'add') continue; s.color = c; } };
+  sävytä(väri);
+  setTimeout(() =&gt; sävytä(0xffffff), ms);
+};</code></pre>
+<p>Varjo (alfa alle 255) ja lisäävät kerrokset (<code>blendMode 'add'</code>) kannattaa ohittaa, muuten varjokin muuttuu punaiseksi.</p>
+<p><strong>Ansa: kalusteen visualisointi kirjoittaa arvot yli.</strong> Kalusteen oma päivitys asettaa <code>alpha</code>, <code>color</code>, <code>blendMode</code> ja <code>filters</code> uudelleen aina kun kerros päivittyy, esimerkiksi animaation ruudulla tai tilan vaihtuessa (<code>packages/room/src/object/visualization/furniture/FurnitureVisualization.ts:324-327,355</code>). Animoidussa kalusteessa muutos katoaa heti; meidän skriptit asettavat arvon uudelleen jokaisella omalla tikillään. Hahmon visualisointi asettaa <code>alpha</code>-arvon uudelleen kun hahmon kuva rakennetaan (<code>packages/room/src/object/visualization/avatar/AvatarVisualization.ts:260,265,1317,1420</code>), mutta <code>color</code>-arvoa se ei aseta (haku <code>.color =</code> samassa tiedostossa: ei osumia).</p>
+<h2 id="r-3-paikalliset-hahmot-vain-omassa-näkymässä">R.3 Paikalliset hahmot (vain omassa näkymässä)</h2>
+<p><strong>Mitä saa aikaan:</strong> hahmoja, joita palvelimella ei ole: esimerkiksi huoneessa vaeltavat zombit, ruumiit lattialla, efektin esikatselu. Hahmot liikkuvat pelin omalla kävelyanimaatiolla ja peittyvät kalusteiden takana kuten oikeat hahmot.</p>
+<p><strong>Kutsut</strong> (<code>RoomEngine.ts</code>):</p>
+<ul>
+<li><code>RE.addRoomObjectUser(huone, id, new V(x, y, z), new V(suunta), suunta, tyyppi, figuuri)</code> (<code>:2275</code>). <code>tyyppi</code> 1 = käyttäjä, 2 = lemmikki, 3 = botti, 4 = vuokrabotti (<code>Nitro_Render_V3/packages/api/src/nitro/room/object/RoomObjectUserType.ts:8</code>). Suunta asteina (0, 45, ... 315).
+</li>
+<li>Liike: <code>RE.updateRoomObjectUserLocation(huone, id, new V(x, y, z), kohde, false, 0, new V(suunta), suunta, true, false, kestoMs)</code> (<code>:2319</code>).
+</li>
+<li>Asento: <code>RE.updateRoomObjectUserPosture(huone, id, 'std' | 'mv' | 'sit' | 'lay', '')</code> (<code>:2497</code>).
+</li>
+<li>Poisto: <code>RE.removeRoomObjectUser(huone, id)</code> (<code>:1912</code>).
+</li></ul>
+<p><strong>Käytetty:</strong> huone-efektinä toimineet zombit (30.10.2026 alkaen; <code>zombit-jaettu.js:2413-2425</code>) ja Kupla Shooterin zombimoodi (Shooter 1.15.0, 20.10.2026).</p>
+<pre><code>// Yksi paikallinen hahmo, joka kävelee ruutuun (6,6) ja poistuu Kumoa-napista
+const id = -900001;   // negatiivinen: ei törmää oikeisiin hahmoihin. Valitse oma alue, ks. ansat.
+const figuuri = RE._sessionDataManager.figure;   // esimerkissä oma asu
+if (RE.addRoomObjectUser(huone, id, new V(4, 4, 0), new V(90), 90, 1, figuuri)) {
+  RE.updateRoomObjectUserPosture(huone, id, 'mv', '');
+  RE.updateRoomObjectUserLocation(huone, id, new V(6, 6, 0), null, false, 0, new V(135), 135, true, false, 1000);
+  setTimeout(() =&gt; RE.updateRoomObjectUserPosture(huone, id, 'std', ''), 1000);
+}
+dj.palauta(() =&gt; RE.removeRoomObjectUser(huone, id));</code></pre>
+<p>Liike ei kulje reittiä pitkin: moottori siirtää hahmon annetussa ajassa suoraan uuteen pisteeseen. Reitti (askel kerrallaan) on skriptin tehtävä. Korkeus <code>z</code> kannattaa ottaa lattiasta; pino- ja lattiakorkeudet saa <code>RE.getFurnitureStackingHeightMap(huone)</code> (<code>:1794</code>). Korkeus 64 tarkoittaa ruutua, joka ei ole lattiaa (Shooter 1.15.2, r. 1146).</p>
+<p><strong>Ansat:</strong></p>
+<ul>
+<li><strong>Klikkaus lähettää palvelimelle olemattoman id:n.</strong> Kun pelaaja klikkaa käyttäjätyyppistä hahmoa (tyyppi 1), client lähettää palvelimelle wired-klikkausviestin hahmon id:llä (<code>packages/room/src/RoomObjectEventHandler.ts:470-500</code>, haara <code>:490-500</code>). Paikallisen hahmon id on negatiivinen luku, jota palvelimella ei ole. Lähteen mukaan tämä haara koskee vain tyyppiä <code>user</code>; muiden tyyppien klikkauksen muita seurauksia (valinta, tietoikkuna) ei tarkistettu. Estotavat ovat kohdassa "Klikkauksen esto" alla.
+</li>
+<li><strong>Muut skriptit ja client näkevät hahmon.</strong> <code>addRoomObjectUser</code> lähettää väylään <code>REOE_ADDED</code> (kategoria 100) (<code>RoomEngine.ts:2314</code>), ja hahmo on listassa <code>RE.getRoomObjects(huone, 100)</code>. Hahmoa ei kuitenkaan ole käyttäjälistassa (<code>userDataManager</code>), joten skripti, joka hakee nimen roomIndexillä, ei löydä sitä.
+</li>
+<li><strong>Sama id:</strong> jos samalla id:llä on jo hahmo, <code>addRoomObjectUser</code> päivittää sen eikä luo uutta, ja palauttaa <code>false</code> (<code>:2277-2297</code>). Useampi skripti samalla negatiivisella id-alueella sotkee toistensa hahmot. Zombipeli varaa alueen -950000 ... -959999 ja siivoaa sen käynnistyessään (<code>zombit-jaettu.js:567-573</code>).
+</li>
+<li><strong>Huoneesta poistuminen</strong> hävittää huoneinstanssin ja sen mukana paikalliset oliot; skriptin oma kirjanpito pitää nollata.
+</li>
+<li><strong>Hidas kävely näyttää liukumiselta.</strong> Kävelyanimaatio pyörii aina samalla tahdilla, joten hitaasti etenevä hahmo "moonwalkaa". Zombimoodi skaalaa animaation askeleen keston mukaan (Shooter 1.15.0, 20.10.2026; r. 1160 alkaen versiossa 1.15.2).
+</li></ul>
+<h3 id="klikkauksen-esto-koskee-myös-r-5-n-kalusteita">Klikkauksen esto (koskee myös R.5:n kalusteita)</h3>
+<p>Clientin hiiritapahtumat kulkevat huoneolion oman logiikan kautta: piirtopinta ja tapahtumakäsittelijä kutsuvat <code>object.mouseHandler.mouseEvent(...)</code> (<code>RoomSpriteCanvas.ts:1398</code>, <code>RoomObjectEventHandler.ts:193</code>), ja <code>mouseHandler</code> on olion logiikka (<code>packages/room/src/object/RoomObject.ts:190-193</code>). Kaksi tapaa:</p>
+<ol>
+<li><strong>Yhden paikallisen olion klikit pois (vain lähde).</strong> Korvaa olion logiikan <code>mouseEvent</code> tyhjällä funktiolla heti luonnin jälkeen. Silloin olio ei käsittele klikkausta eikä tuplaklikkausta, eikä niistä synny pakettia. Lähteen kommentin mukaan tapahtuma menee edestä taaksepäin ja ensimmäinen sen käsittelevä olio ottaa sen (<code>RoomSpriteCanvas.ts:1410-1411</code>), joten klikkaus päätynee olion takana olevalle (esim. lattialle). Tätä ei ole kokeiltu.
+<pre><code>const o = RE.getRoomObject(huone, id, 100);          // kalusteelle kategoria 10 tai 20
+if (o &amp;&amp; o.mouseHandler) o.mouseHandler.mouseEvent = () =&gt; {};</code></pre>
+<p>Kaluste lisätään jonoon ja ilmestyy vasta seuraavalla ruudulla (R.5), joten kalusteelle tämä tehdään vasta kun <code>RE.getRoomObject</code> löytää sen.</p>
+</li>
+<li><strong>Kaikki huoneen klikit pois pelin ajaksi (käytetty).</strong> Kupla Shooter pysäyttää pelin aikana hiiritapahtumat ennen clientiä: kuuntelijat ikkunassa kaappausvaiheessa (<code>capture: true</code>) tyypeille <code>pointerdown</code>, <code>mousedown</code>, <code>pointerup</code>, <code>mouseup</code>, <code>click</code>, <code>dblclick</code>, <code>auxclick</code> ja <code>contextmenu</code>, ja jos kohde on huoneen <code>&lt;canvas&gt;</code>, <code>preventDefault()</code> + <code>stopImmediatePropagation()</code> (Shooter 1.12.0, r. 1150-1160; 19.10.2026). Tämä estää myös kävelyn ja valikot, joten se sopii vain tilaan, jossa skripti hoitaa klikit itse.
+<pre><code>for (const t of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click', 'dblclick', 'auxclick', 'contextmenu'])
+  addEventListener(t, e =&gt; {
+    if (!peliKäynnissä || !e.target || e.target.tagName !== 'CANVAS' || e.target.id === 'oma-kerros') return;
+    e.preventDefault(); e.stopImmediatePropagation();
+  }, true);</code></pre>
+<p>Ansa: <code>pointerdown</code>-tapahtuman <code>preventDefault()</code> estää selainta lähettämästä sitä seuraavaa <code>mousedown</code>-tapahtumaa, joten jos skripti reagoi <code>mousedown</code>iin, se ei saa mitään. Synteettinen testi (<code>dispatchEvent</code>) ei näytä tätä; vain oikea klikkaus näyttää (Shooter 0.9.4, 19.10.2026). Samasta syystä hiiren liike pohjassa pitää lukea <code>pointermove</code>-tapahtumasta, ei <code>mousemove</code>sta (mitattu 0/10 vs 10/10, Shooter 1.10.1).</p>
+</li></ol>
+<h2 id="r-4-hahmon-tila-omassa-näkymässä-asento-tanssi-efekti-asu">R.4 Hahmon tila omassa näkymässä: asento, tanssi, efekti, asu</h2>
+<p>Samoilla kutsuilla voi muuttaa myös oikean pelaajan hahmoa omassa näkymässä. Ne ovat samat, joita client käyttää palvelimen tilapäivityksiin.</p>
+<table><thead><tr><th>mitä</th><th>kutsu</th><th>lähde</th></tr></thead><tbody>
+<tr><td>asento</td><td><code>RE.updateRoomObjectUserPosture(huone, roomIndex, 'sit', '')</code></td><td><code>RoomEngine.ts:2497</code></td></tr>
+<tr><td>tanssi, kantoesine, uni, ilme ym.</td><td><code>RE.updateRoomObjectUserAction(huone, roomIndex, 'figure_dance', 1)</code>; muut avaimet <code>figure_carry_object</code>, <code>figure_sleep</code>, <code>figure_expression</code>, <code>figure_sign</code> ...</td><td><code>RoomEngine.ts:2367-2427</code></td></tr>
+<tr><td>efekti</td><td><code>RE.updateRoomObjectUserEffect(huone, roomIndex, efektiId, 0)</code></td><td><code>RoomEngine.ts:2464</code></td></tr>
+<tr><td>asu</td><td><code>RE.updateRoomObjectUserFigure(huone, roomIndex, figuuri, 'M' tai 'F')</code></td><td><code>RoomEngine.ts:2431</code></td></tr>
+</tbody></table>
+<p><strong>Käytetty:</strong> paikallinen tanssi (tanssiskriptin kortti, <code>tanssi67-kortti.js:62,71</code>), efektit ja asu väliaikaiselle hahmolle (efektiruudukko-työkalu), kuollut pelaaja makaa paikallisesti (Shooter 0.7.2, 1.12.0 r. 1065-1079).</p>
+<p><strong>Ansa:</strong> palvelimen seuraava tilapäivitys samalle hahmolle (liike, istuminen, tanssi) korvaa paikallisen arvon. Pidempikestoinen muutos pitää asettaa uudelleen; Shooter asettaa kuolleen asennon 100 ms välein niin kauan kuin pelaaja on kuollut. Tanssiesimerkki palauttaa arvon vain, jos se on yhä skriptin asettama (<code>tanssi67-kortti.js:62</code>).</p>
+<h2 id="r-5-paikalliset-kalusteet-esikatselu">R.5 Paikalliset kalusteet (esikatselu)</h2>
+<p><strong>Mitä saa aikaan:</strong> kaluste näkyy huoneessa vain sinulle, esimerkiksi sisustuksen esikatselu ennen kuin mitään laitetaan oikeasti.</p>
+<p><strong>Kutsut</strong> (<code>RoomEngine.ts</code>):</p>
+<ul>
+<li><code>RE.addFurnitureFloor(huone, id, tyyppiId, new V(x, y, z), new V(suunta, 0, 0), tila, objectData, NaN, -1, 0, 0, '', true, false)</code> (<code>:2077</code>).
+</li>
+<li>Luokkanimellä: <code>RE.addFurnitureFloorByTypeName(huone, id, 'luokkanimi', ...)</code> samoin argumentein (<code>:2090</code>). <strong>Vain lähde.</strong>
+</li>
+<li>Seinälle: <code>RE.addFurnitureWall(huone, id, tyyppiId, sijainti, suunta, tila, extra)</code> (<code>:2103</code>); tämä rakentaa <code>objectData</code>n itse. <strong>Vain lähde.</strong>
+</li>
+<li>Poisto: <code>RE.removeRoomObjectFloor(huone, id)</code> (<code>:1932</code>), <code>RE.removeRoomObjectWall(huone, id)</code> (<code>:1996</code>).
+</li></ul>
+<p><strong>Käytetty:</strong> meidän sisustuksen esikatselu, id:t -9001 alaspäin (25.9. ja 16.12.2026).</p>
+<pre><code>// objectData: client odottaa oliota, jolla on nämä metodit. Ilman sitä (null) client kaatuu piirtäessä.
+const data = (tila = 0) =&gt; ({ flags: 0, uniqueNumber: 0, uniqueSeries: 0, state: tila, rarityLevel: -1,
+  getLegacyString() { return String(tila); },
+  writeRoomObjectModel(m) { m.setValue('furniture_data_format', 0); m.setValue('furniture_data', String(tila)); },
+  initializeFromRoomObjectModel() {}, compare() { return false; }, getValue() { return ''; } });
+const id = -9001;
+RE.addFurnitureFloor(huone, id, 68893320, new V(6, 12, 0), new V(90, 0, 0), 0, data(0), NaN, -1, 0, 0, '', true, false);
+dj.palauta(() =&gt; RE.removeRoomObjectFloor(huone, id));</code></pre>
+<p><code>objectData</code>-muoto on meidän koodista (<code>sisustus-preview.js:293</code>); se ei ole clientin oma luokka vaan olio, jolla on samat metodit. Seinäkalusteelle client rakentaa datan itse.</p>
+<p><strong>Ansat:</strong></p>
+<ul>
+<li><strong>Kaluste ilmestyy vasta seuraavalla ruudulla.</strong> <code>addFurnitureFloor</code> vain lisää kalusteen jonoon (<code>RoomEngine.ts:2085</code>); jono puretaan huonemoottorin päivityksessä (<code>:872-877</code>, <code>:960-995</code>). <code>RE.getRoomObject</code> ei löydä sitä samassa kutsussa. Grafiikka voi latautua vielä myöhemmin: ennen latausta kaluste näkyy paikkamerkkilaatikkona (meidän mittaus: 3 sekunnin odotuksella 21/22 uutta kalustetta oli laatikoita).
+</li>
+<li><strong>Jonon tyhjeneminen laukaisee clientin oman pyynnön.</strong> Kun jono tyhjenee, moottori lähettää tapahtuman <code>OBJECTS_INITIALIZED</code> (<code>RoomEngine.ts:990-1020,3903-3907</code>), ja client vastaa siihen lähettämällä palvelimelle yhden lukupyynnön (mitattu 16.12.2026: yksi pyyntö per lisäyserä, ei kirjoittavia paketteja). Sama tapahtuu, kun palvelin lisää oikean kalusteen.
+</li>
+<li><strong>Klikkaus lähettää paketin olemattomalla id:llä.</strong> Lattia- tai seinäkalusteen klikkaus lähettää palvelimelle klikkausviestin kalusteen id:llä, eikä client tarkista, onko id negatiivinen (<code>RoomObjectEventHandler.ts:470-488</code>, <code>sendFurnitureClick</code> <code>:862-870</code>); tuplaklikkaus voi lähettää tilanvaihdon (<code>:1736-1768</code>). Estä klikit R.3:n "Klikkauksen esto" -kohdan tavalla, tai poista esikatselukalusteet ennen kuin pelaaja alkaa klikkailla.
+</li>
+<li><code>realRoomObject</code> (viimeinen argumentti <code>false</code>) vaikuttaa lähteen mukaan vain huoneen himmentimen ja taustavärin logiikkaan (<code>RoomEngine.ts:1074,1140</code>); se ei estä klikkauksia.
+</li></ul>
+<h2 id="r-6-oma-piirtokerros-huoneen-päälle-dom">R.6 Oma piirtokerros huoneen päälle (DOM)</h2>
+<p><strong>Mitä saa aikaan:</strong> pimeys ja valot, tähtäimet, luodit, merkit pelaajien päällä, ruutuverkko. Tämä on meidän skripteissä yleisin tapa, koska se ei koske moottorin olioihin lainkaan.</p>
+<p><strong>Tekniikka:</strong> oma <code>&lt;canvas&gt;</code> tai <code>&lt;div&gt;</code> sivulle (<code>position: fixed</code>, <code>pointer-events: none</code>), ja paikat lasketaan joka ruudulla R.1:n kutsuilla (<code>getRoomObjectScreenLocation</code>, <code>getRoomObjectBoundingRectangle</code>) suhteessa elementtiin <code>.roomView-background &gt; canvas</code>. Piirto ajetaan <code>requestAnimationFrame</code>-silmukassa.</p>
+<p><strong>Käytetty:</strong> huone-efektien pimeys ja valot omina kankainaan, valot leikattu pimeydestä <code>globalCompositeOperation = 'destination-out'</code>; Kupla Shooterin luodit, HP-palkit ja tiimirenkaat; merkit pelaajien päällä (<code>ohjain.user.js:1140-1170</code>); ruutujen koordinaatit (debug-näkymä).</p>
+<pre><code>const kerros = document.createElement('canvas');
+kerros.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:1';
+dj.lisaa(kerros);   // Resin ohjeen tapa lisätä oma elementti
+let käynnissä = true;
+const piirrä = () =&gt; {
+  if (!käynnissä) return;
+  const cv = document.querySelector('.roomView-background &gt; canvas');
+  const g = kerros.getContext('2d');
+  kerros.width = innerWidth; kerros.height = innerHeight;
+  const minä = RE._roomSessionManager.getSession(RE.activeRoomId);
+  const p = cv &amp;&amp; minä &amp;&amp; RE.getRoomObjectScreenLocation(RE.activeRoomId, minä.ownRoomIndex, 100, 1);
+  if (p) { const r = cv.getBoundingClientRect(); g.strokeStyle = 'red'; g.beginPath(); g.arc(r.left + p.x, r.top + p.y, 20, 0, 2 * Math.PI); g.stroke(); }
+  requestAnimationFrame(piirrä);
+};
+requestAnimationFrame(piirrä);
+dj.palauta(() =&gt; { käynnissä = false; });</code></pre>
+<p><strong>Ansat:</strong></p>
+<ul>
+<li><strong>Kerros ei ole huoneen syvyysjärjestyksessä.</strong> DOM-kerros on aina koko huoneen päällä, myös kalusteiden ja hahmojen, joiden takana kohteen pitäisi olla. Shooter kiertää tämän kahdella tavalla: tiimirenkaat piirretään ensin apukankaalle, josta jokaisen hahmon vartalon kohta pyyhitään pois ennen kopiointia (Shooter 1.4.1, 1.12.0 r. 893-920), ja ammus piilotetaan, kun kameran puoleinen este peittää sen (Shooter 1.10.5, r. 635-651). Jos esineen pitää oikeasti jäädä kalusteen taakse, käytä paikallisia olioita (R.3, R.5).
+</li>
+<li><strong>Ikkunat.</strong> Huoneen kangas on ilman <code>z-index</code>iä; clientin ikkunat ovat korkeammalla (meidän mittaus: <code>z-index</code> 401+, <code>ohjain.user.js:1141</code>). Liian korkea <code>z-index</code> peittää ikkunat ja chatin.
+</li>
+<li><strong>Väärä canvas</strong> ja <strong>zoom</strong>: ks. R.1.
+</li></ul>
+<h2 id="r-7-kamera">R.7 Kamera</h2>
+<p><code>RE.setRoomInstanceRenderingCanvasOffset(huone, 1, piste)</code> siirtää näkymää samaan tapaan kuin hiirellä raahaaminen (<code>RoomEngine.ts:539-559</code>); nykyinen siirto <code>RE.getRoomInstanceRenderingCanvasOffset(huone, 1)</code> (<code>:528</code>). Piste on sama <code>Point</code>-olio, jonka getteri palauttaa, joten sitä voi muokata ja antaa takaisin. <strong>Käytetty</strong> (kameralukko-skripti, <code>kameralukko.user.js:65</code>; sama ydin on Shooterissa, 1.12.0 r. 956-971).</p>
+<p><strong>Ansa:</strong> client siirtää kameraa itsekin, kun oma hahmo kävelee (<code>RoomEngine.ts:891</code>, <code>updateRoomCameras</code> <code>:1290</code>). Kameralukko ohittaa tämän korvaamalla moottorin yksityisen metodin (<code>kameralukko.user.js:88-90</code>), mikä on sisäinen rakenne ja voi muuttua. Uudelleenasennettu skripti jätti kääreen kutsumaan vanhaa kopiota; kääre kannattaa kirjoittaa niin, että se kutsuu aina uusimman asennuksen funktiota (Shooter 0.7.1, r. 973-985). Zoomaus: <code>RE.setRoomInstanceRenderingCanvasScale</code> (<code>:489</code>); clientin zoom-ohjain käärii sen (<code>RoomZoomController.ts:13-14</code>), joten käytä clientin omia zoom-nappeja tai -komentoa mieluummin kuin tätä.</p>
+<h2 id="r-8-kuvat-huone-hahmo-tai-kaluste-kuvaksi">R.8 Kuvat: huone, hahmo tai kaluste kuvaksi</h2>
+<p>Kaikki kolme tehdään pelin omalla renderöijällä selaimessa, ilman ruutukaappausta.</p>
+<ul>
+<li><strong>Huone kuvaksi:</strong> <code>RE.createTextureFromRoom(huone, 1)</code> palauttaa PIXI-tekstuurin koko huoneesta, myös näytön ulkopuolelta (<code>RoomEngine.ts:3751-3775</code>). Tekstuurin saa kuvaksi clientin <code>ImageResult</code>-luokalla, jonka saa kutsusta <code>getGenericRoomObjectImage</code> (<code>:3334-3342</code> palauttaa uuden <code>ImageResult</code>in): <code>new IR(0, tekstuuri).getImage()</code> palauttaa <code>HTMLImageElement</code>in (<code>packages/room/src/ImageResult.ts:7-20</code>). Chat-kuplat eivät ole kuvassa (ne ovat DOM:ia). <strong>Käytetty</strong> (28.9.2026 alkaen).
+</li>
+<li><strong>Hahmo kuvaksi:</strong> <code>createAvatarImage(figuuri, 'h', 'M')</code> hahmorenderöijältä, sitten <code>setDirection('full', suunta)</code>, <code>appendAction('posture', 'std')</code>, <code>processAsImageUrl('full', skaala)</code> (<code>packages/avatar/src/AvatarRenderManager.ts:206</code>; <code>AvatarImage.ts:150,547,661</code>). Hahmorenderöijä ei ole ikkunassa; meidän koodi löytää sen huoneessa olevan hahmon visualisoinnin kautta: <code>visualization._avatarImage._assets._avatarRenderManager</code> (kentät <code>AvatarVisualization.ts:45</code>, <code>AvatarImage.ts:82</code>, <code>alias/AssetAliasCollection.ts:9</code>). Nämä ovat yksityisiä kenttiä. <strong>Käytetty.</strong> Hahmon efektit eivät näy tässä kuvassa (efektien erilliset kerrokset puuttuvat, mitattu 28.9.2026); efektin kanssa kuva tehdään paikallisella hahmolla (R.3) ja huonekuvalla.
+</li>
+<li><strong>Kaluste kuvaksi:</strong> <code>RE.getFurnitureFloorImage(tyyppiId, { x: suunta, y: 0, z: 0 }, 64, { imageReady: r =&gt; r.getImage().then(...), imageFailed: () =&gt; {} }, 0, null, tila)</code> (<code>RoomEngine.ts:3281</code>). Grafiikka ladataan tarvittaessa, ja kuuntelija kutsutaan kun se on valmis. <strong>Käytetty.</strong>
+</li></ul>
+<pre><code>// Huone PNG-dataksi (ei lähetä mitään)
+const IR = RE.getGenericRoomObjectImage(null, null, null, 1, null).constructor;
+const tekstuuri = RE.createTextureFromRoom(RE.activeRoomId, 1);
+const kuva = await new IR(0, tekstuuri).getImage();
+const c = document.createElement('canvas'); c.width = kuva.width; c.height = kuva.height;
+c.getContext('2d').drawImage(kuva, 0, 0);
+console.log(c.toDataURL('image/png').length);
+tekstuuri.destroy(true);</code></pre>
+<p><strong>Ansat:</strong></p>
+<ul>
+<li>**Älä käytä kutsua <code>RE.saveTextureAsScreenshot</code> kuvan ottamiseen.** Se on kameran tallennus: se rakentaa huonekuvaviestin ja lähettää sen palvelimelle (<code>RoomEngine.ts:3834-3849</code>). Meillä vanha kuvatyökalu käytti sitä ja yritti siepata viestin ennen lähetystä; sieppaus ehti usein purkautua, ja kuvia meni palvelimelle kymmeniä (28.9.2026: 37 kertaa 9 minuutissa, ja tilin valokuvalaskuri nousi 67:llä).
+</li>
+<li><strong>Animoidut kalusteet.</strong> <code>createTextureFromRoom</code> voi ajaa visualisointien päivityksen, joten piilotettu animoitu kaluste voi ilmestyä kuvaan (mitattu 28.9.2026). Piilotus kuvaa varten: aseta spritet <code>visible = false</code> ja <code>alpha = 0</code> juuri ennen kutsua ja palauta heti.
+</li>
+<li><strong>Paikkamerkit.</strong> Jos kalusteiden grafiikka ei ole latautunut, kuvassa on harmaita laatikoita (R.9).
+</li></ul>
+<h2 id="r-9-piilotettu-välilehti">R.9 Piilotettu välilehti</h2>
+<p>Clientin ajastin pyytää ruutuja selaimen <code>requestAnimationFrame</code>-kutsulla (<code>Nitro_Render_V3/packages/utils/src/TickerFramePacing.ts:1-11</code>), ja selain pysäyttää ne piilotetussa välilehdessä. <strong>Silloin huonemoottorin päivitys ei käy</strong> (R.0 kohta 1). Seuraukset, meidän aiempien havaintojen mukaan:</p>
+<ul>
+<li>paikalliset kalusteet jäävät jonoon (R.5) ja paikalliset hahmot päivittyvät vasta kun välilehti tulee näkyviin (R.3);
+</li>
+<li>sprite-muutokset (R.2) eivät näy ennen seuraavaa piirtoa;
+</li>
+<li>hahmon kuva puuttuu: piilotetussa ikkunassa <code>visualization._avatarImage</code> on <code>null</code>, joten R.8:n hahmokuvareitti ei toimi;
+</li>
+<li>huonekuvaan tuli harmaita laatikoita piilotetussa välilehdessä (havainto 21.10.2026);
+</li>
+<li>skriptin oma <code>requestAnimationFrame</code>-silmukka pysähtyy myös. Shooter ajaa siksi pelilogiikan (osumat, herätykset) erillisessä Worker-ajastimessa ja vain piirron <code>requestAnimationFrame</code>issa (Shooter 0.2.0, 1.12.0 r. 740-782), ja zombimoodin ruumiin häivytys muutettiin aikaperusteiseksi, kun se hidastui piilotetussa välilehdessä (Shooter 1.15.0, 20.10.2026).
+</li></ul>
+<p>Skriptin kannattaa tarkistaa <code>document.visibilityState === 'visible'</code> ennen kuin se piirtää tai ottaa kuvia.</p>
+<h2 id="r-10-mitä-ei-tavoiteta-suoraan">R.10 Mitä ei tavoiteta suoraan</h2>
+<ul>
+<li><strong>PIXI-kirjasto, Ticker, renderöijä ja stage</strong> eivät ole <code>window</code>-oliossa (haku: <code>window.X =</code>- ja <code>globalThis</code>-asetukset DarkUI:n ja Nitro_Render_V3:n lähteessä). Meidän skripteissä niihin on päästy vain sisäisiä polkuja pitkin, jotka riippuvat PIXI:n sisäisistä kentistä ja voivat lakata toimimasta PIXI-päivityksessä, joten niitä ei kirjoiteta tähän ohjeeksi.
+</li>
+<li>**Clientin <code>RequestStageRender()</code>** (piirtovahdin ohitus).
+</li>
+<li><strong>Hahmorenderöijä</strong> suoraan (vain hahmon visualisoinnin kautta, R.8).
+</li></ul>
+<h2 id="r-11-tiivistelmä">R.11 Tiivistelmä</h2>
+<ul>
+<li>Kaikki tässä osassa näkyy vain omalla ruudulla; poikkeukset (paketit) on merkitty ansoihin.
+</li>
+<li>Piirtopinta: <code>RE.getRoomInstanceRenderingCanvas(RE.activeRoomId, 1)</code>; <code>master</code>, <code>display</code>, <code>scale</code>, <code>screenOffsetX/Y</code>. DOM-kangas <code>.roomView-background &gt; canvas</code>.
+</li>
+<li>Ruutupaikka: <code>RE.getRoomObjectScreenLocation(huone, id, kategoria, 1)</code>, <code>RE.getRoomObjectBoundingRectangle(...)</code>; nämä huomioivat zoomin.
+</li>
+<li>Sävy, alfa ja piilotus: <code>RE.getRoomObject(huone, id, kategoria).visualization.sprites[i].color / alpha / visible</code>; kaluste kirjoittaa arvot yli omassa päivityksessään.
+</li>
+<li>Paikallinen hahmo: <code>addRoomObjectUser</code>, <code>updateRoomObjectUserLocation</code>, <code>updateRoomObjectUserPosture</code>, <code>removeRoomObjectUser</code>, negatiivinen id; klikkaus lähettää paketin, ellei sitä estetä.
+</li>
+<li>Klikkauksen esto: olion <code>mouseHandler.mouseEvent</code> tyhjäksi (vain lähde) tai hiiritapahtumat pois kaappausvaiheessa (käytetty).
+</li>
+<li>Hahmon tila: <code>updateRoomObjectUserAction / Effect / Figure / Posture</code>; palvelimen tilapäivitys korvaa.
+</li>
+<li>Paikallinen kaluste: <code>addFurnitureFloor</code>, <code>removeRoomObjectFloor</code>; ilmestyy seuraavalla ruudulla, laukaisee clientin lukupyynnön, klikkaus lähettää paketin.
+</li>
+<li>Oma kerros: <code>&lt;canvas&gt;</code> <code>position:fixed; pointer-events:none</code>, paikat ruutupaikkakutsuilla.
+</li>
+<li>Kuvat: <code>createTextureFromRoom</code> + <code>ImageResult.getImage()</code>; <code>getFurnitureFloorImage</code>; hahmo <code>createAvatarImage</code>. **Ei koskaan <code>saveTextureAsScreenshot</code>** (lähettää palvelimelle).
+</li>
+<li>Piilotettu välilehti: moottori ei päivity, hahmokuva puuttuu, oma <code>requestAnimationFrame</code> pysähtyy.
+</li></ul>
+<h1 id="osa-2-opit-kupla-shooter-ja-zombipeli-miten-ne-toteutettiin">Osa 2. Opit: Kupla Shooter ja zombipeli, miten ne toteutettiin</h1>
+<h2 id="s-0-mitä-tehtiin">S.0 Mitä tehtiin</h2>
+<ul>
+<li><strong>Kupla Shooter</strong> on userscript, joka tekee huoneesta ammuskelupelin ilman muutoksia clientiin tai palvelimeen. Ensimmäinen prototyyppi tehtiin 19.10.2026 aamulla (versio 0.2.0), ja samana ja seuraavana päivänä versioita tuli yli sata (1.15.2 asti 21.10.2026). Palaute tuli pelaajilta huoneessa kesken pelin, ja jokainen versio vietiin testaajien clientiin heti.
+</li>
+<li><strong>Left 4 Kupla</strong> on Shooterin zombimoodi (Shooter 1.15.0, 20.10.2026): kaikki pelaajat samalla puolella zombilaumaa vastaan.
+</li>
+<li><strong>Huone-efektin zombipeli</strong> (29.10.2026 alkaen) ajetaan huonekohtaisena skriptinä (huone-efekti, ei vielä yleisessä käytössä). Se käyttää Shooterin keinoja (osumavälähdys, aseiden piirto, tähtäys), mutta synkronoi tilan eri tavalla (S.9).
+</li></ul>
+<p>Rivinumerot viittaavat Shooter 1.12.0:aan, ellei toisin mainita; zombimoodin rivit versioon 1.15.2.</p>
+<h2 id="s-1-arkkitehtuuri-mikä-on-paikallista-ja-mikä-jaetaan">S.1 Arkkitehtuuri: mikä on paikallista ja mikä jaetaan</h2>
+<p><strong>Periaate: palvelin hoitaa sen minkä se jo osaa, ja skripti lähettää vain tapahtumia.</strong></p>
+<ul>
+<li><strong>Liike on pelin omaa kävelyä.</strong> Pelaajat kävelevät tavallisella kävelypaketilla (sama kuin lattian klikkaus), joten jokainen client näkee liikkeen jo valmiiksi. Sijainteja ei lähetetä skriptin kanavassa; jokainen client lukee ne huonemoottorista (<code>hahmot()</code>, r. 289-300).
+</li>
+<li><strong>Kanavassa kulkevat vain tapahtumat</strong> (r. 12-14): <code>j</code> liityin (HP, ase, tiimi, versio), <code>s</code> laukaus (lähtöruutu, suunta, ase, lataus), <code>o</code> osuma minuun (uusi HP, ampuja), <code>q</code> lähdin, sekä myöhemmin <code>m</code> ottelun tila, <code>r</code> kierroksen loppu, <code>h</code>/<code>p</code> ensiapu esiin/otettu ja <code>x</code> osuma sivulliseen.
+</li>
+<li><strong>Jokainen client simuloi luodit itse</strong> laukaustapahtumasta. Luoti voi siksi näkyä eri clienteissa vähän eri kohdassa (viive noin 0,3-0,6 s, r. 15-16).
+</li>
+<li><strong>Paikallista</strong> (vain Shooteria käyttävät näkevät): luodit, HP-palkit, tiimirenkaat, osumavälähdys (R.2), kuolleen makaava asento (R.4), kameralukko (R.7).
+</li>
+<li><strong>Näkyy kaikille:</strong> ase kädessä on pelin oma käsiesine, joka asetetaan chat-komennolla <code>:handitem</code> (r. 392-402; vaatii komennon käyttöoikeuden, muuten peli toimii ilman asetta kädessä), sekä hahmon kääntyminen hiiren suuntaan, joka lähetetään pelin omalla katsomispaketilla (S.3).
+</li></ul>
+<p><strong>Kanava: asun merkkijono.</strong> Shooterin tapahtumat kulkevat pelaajan asussa. Tämä kuljetus on Datajako-skriptistä (versio 0.22), ja Shooter kopioi sen itseensä, jotta se toimii ilman Datajakoa (Shooter 1.0.0, r. 124-129).</p>
+<ul>
+<li>Lähettäjä lisää asunsa figuurimerkkijonon perään osan <code>.q&lt;tunniste&gt;&lt;base62(iv + AES-GCM)&gt;-0</code> ja lähettää asunvaihtopaketin. Kehyksessä on enintään 12 tapahtumaa JSON-muodossa (r. 154, 228).
+</li>
+<li>Vastaanottaja saa asun palvelimen käyttäjämuutosviestissä, purkaa osan ja antaa tapahtumat pelille. Muut pelaajat näkevät asun normaalina, koska client ei tunne lisättyä osaa.
+</li>
+<li>Avain on kaikille sama ja kirjoitettu skriptiin, joten salaus vain piilottaa sisällön, ei suojaa sitä.
+</li>
+<li>Puhdas asu palautetaan vasta kun pelaaja lähtee pelistä (1.10.0, r. 233-236), koska jokainen asunvaihto tallentuu palvelimella ja lähtee viestinä myös pelaajan kavereille. Sivun lataus kesken pelin jättäisi kehyksen asuun, joten skripti siivoaa sen käynnistyessään (r. 279-280).
+</li></ul>
+<pre><code>// Kehyksen lähetys asussa (lyhennetty, Shooter 1.12.0 r. 187-191, 228-229)
+const osa = await salaa(pakkaa({ e: jono.splice(0, 12) }));          // '.q' + tunniste + base62 + '-0'
+laheta2730(puhdas.gender, puhdas.figure + osa);                         // asunvaihtopaketti</code></pre>
+<p><strong>Osuman päättää uhrin oma client</strong>, koska vain se tietää oman paikkansa tarkasti (r. 513-523). Uhri laskee vahingon ja kertoo uuden HP:n <code>o</code>-tapahtumalla. Poikkeus: pelaaja, jolla ei ole skriptiä ("sivullinen"), ei voi päättää mitään, joten hänen osumansa päättää ampujan client ja kertoo sen <code>x</code>-tapahtumalla, ja jokainen pelaaja pitää sivullisten HP:t itse (Shooter 1.4.0, r. 59-61).</p>
+<p><strong>Zombimoodissa</strong> (Shooter 1.15.0) isäntä simuloi zombit, ja zombit ovat jokaisessa clientissä paikallisia huonehahmoja (R.3, negatiiviset id:t). Kuvia ei siis lähetetä, vaan tiivis tila: <code>zs</code> synty (ulkoasun lähde ja siemen), <code>zp</code> polkupalat, <code>zv</code> HP, <code>zd</code> kuolema, <code>zh</code> ampujan osuma. Purennan päättää uhrin oma client, kuten osumat (1.15.2 r. 91-97). Kaatuneesta pelaajasta tulee zombi omassa asussaan.</p>
+<h2 id="s-2-palvelimen-rajat-purskeraja-ja-rinnakkainen-käsittely">S.2 Palvelimen rajat: purskeraja ja rinnakkainen käsittely</h2>
+<p>Nämä kaksi löydettiin mittaamalla 19.10.2026 illalla kahdella clientilla lukitussa testihuoneessa, kun kävely nyki ja kehyksiä katosi.</p>
+<ul>
+<li><strong>Purskeraja.</strong> Palvelin pudottaa hiljaa saman paketti-id:n, jos niitä tulee yli 10 noin 1-2 sekunnin ikkunassa. Shooterin kehysten lähetys ja kävelypaketit pitävät oman liukuvan 2 sekunnin ikkunan, jossa on enintään 10 lähetystä; kehys lähtee heti kun kiintiötä on, muuten laskettuna hetkenä (Shooter 1.10.0, r. 194-199, 220-222; kävely r. 1009-1015). Mitattu: 61/61 kehystä perillä (18 ms).
+</li>
+<li><strong>Rinnakkainen käsittely.</strong> Palvelin voi käsitellä saman pelaajan paketit rinnakkain. Kun kaksi asunvaihtoa lähti peräkkäin, palvelin lähetti huoneeseen kahdesti saman (jälkimmäisen) asun, ja ensimmäinen kehys katosi (ryöpyistä 2/14, 5/10 ja 3/10). Korjaus: seuraava kehys lähtee vasta kun oma asu palaa palvelimelta ja sisältää edellisen kehyksen, eli oma kaiku on kuittaus (r. 200-212). Jos kuittausta ei tule 2 sekunnissa, jatketaan. Mittaus korjauksen jälkeen: 50/50 perillä.
+</li>
+<li><strong>Sama koskee kävelyä.</strong> Kaksi kävelypakettia saman millisekunnin sisällä voi käsitellä väärässä järjestyksessä. Mitattu: palvelin käyttää viimeisintä maalia, kun väli on 20 ms (6/6). Shooter lähettää uusimman maalin uudelleen 20 ms päästä, jos edellinen lähti alle 20 ms sitten (Shooter 1.10.8, r. 1016-1019).
+</li></ul>
+<p>Oppi: <strong>kiinteä odotus voi peittää vian.</strong> Vanha kiinteä 330 ms lähetysväli peitti rinnakkaisen käsittelyn, ja se löytyi vasta kun väli poistettiin ja tilalle tuli palvelimen oma raja.</p>
+<h2 id="s-3-tähtäys-ja-ampuminen">S.3 Tähtäys ja ampuminen</h2>
+<ul>
+<li><strong>Hiiren suunta ruutuavaruuteen.</strong> Skripti laskee kameran avulla oman hahmon jalkapisteen sekä ruudut x+1 ja y+1 ruudulla, ja ratkaisee 2x2-yhtälöllä, mihin ruutusuuntaan hiiri osoittaa (r. 1117-1136). Laukaus lentää tarkalleen hiiren suuntaan; hahmo kääntyy lähimpään pelin kahdeksasta suunnasta (Shooter 1.6.4).
+</li>
+<li><strong>Kääntyminen.</strong> Hahmo käännetään palvelimella pelin katsomispaketilla (näkyy kaikille) ja samalla paikallisesti heti (<code>setDirection</code> ja <code>head_direction</code>), jotta kääntyminen tuntuu välittömältä (Shooter 0.9.2, r. 1138-1148). Kävelyn viimeinen askel voi kumota käännöksen, joten käännös lähetetään uudelleen, kun hahmon oikea suunta eroaa hiirestä (Shooter 1.10.10).
+</li>
+<li><strong>Klikkaus hahmon päälle tähtää hahmoon.</strong> Jos klikkaus osuu toisen hahmon kuvaan (jaloista päähän), suunta on suoraan siihen hahmoon eikä lattiapisteeseen sen takana (Shooter 1.8.1, r. 1122-1126). Luoti piirretään klikattuun korkeuteen (Shooter 1.10.14).
+</li>
+<li><strong>Aseet:</strong> hitscan (osuu heti), projektiili (lentää, väistettävissä), latautuva jousi (pidä pohjassa, vahinko ja matka kasvavat latauksen mukaan) ja miekka (lähiase, täysi lataus pyörähtää ja osuu kaikkiin ympärillä). Aseen tunnus kulkee laukauksen mukana, joten muut piirtävät sen samannäköisenä (r. 349-361).
+</li>
+<li><strong>Ampuminen:</strong> välilyönti tai vasen klikkaus pelin aikana; automaattiase ampuu tasaisesti, kun painike on pohjassa (Shooter 1.9.0, r. 1088-1093).
+</li></ul>
+<h2 id="s-4-osumantarkistus">S.4 Osumantarkistus</h2>
+<ul>
+<li><strong>Rata, ei piste.</strong> Nopea ammus hyppäsi pelaajan yli, kun osuma tarkistettiin vain nykyisestä kohdasta. Nyt osuma lasketaan koko radalta edellisestä tikistä nykyiseen (Shooter 1.9.18, r. 754-757).
+</li>
+<li><strong>Näkyvä osuma on osuma.</strong> Palaute 20.10.2026 07:48: nuoli kulki ruudulla pelaajan läpi mutta ei osunut. Syy: osuma laskettiin lattiaruuduista, mutta rata piirrettiin ruudulle hahmon korkeudelle. Korjaus: osuma tarkistetaan hahmon kuvan alueesta (hahmon rajauslaatikko, sivuilta 25 % sisään läpinäkyvän reunan takia) lentoradan pisteistä ruudulla (Shooter 1.10.15, r. 1106-1116).
+</li>
+<li><strong>Esteet.</strong> Ammus pysähtyy esineeseen, jonka näkyvä korkeus on yli 2 ruudun korkeusyksikköä (mitattu ruudulta: kuvan yläreuna vs. esineen jalkapiste), ja näkyvään seinään; matalat kasvit eivät pysäytä (Shooter 1.10.3-1.10.9, r. 592-618). Katosta roikkuvat esineet eivät pysäytä, koska niiden kuva ei ulotu luodin korkeudelle (1.10.7). Laskenta piti korjata zoomille, koska sprite-koordinaatit ovat skaalaamattomia (1.11.4). Miekka ei osu seinän läpi (1.11.5, r. 544-546).
+</li>
+<li><strong>Ennuste.</strong> Uhrin vahvistus tulee kanavan kautta noin 0,4-0,8 s viiveellä, joten ampujan ruudulla palkki näyttää heti ennusteen 1,5 sekunnin ajan, ja uhrin <code>o</code>-tapahtuma korvaa sen (Shooter 1.5.0, r. 558-563).
+</li>
+<li><strong>Ansa:</strong> koska kohteen client päättää osuman, kohteen vanha versio käyttää vanhaa osumalogiikkaa (havainto 20.10.2026).
+</li></ul>
+<h2 id="s-5-liike-wasd-ja-kamera">S.5 Liike, WASD ja kamera</h2>
+<ul>
+<li><strong>Clientin oma näppäinliike ei riittänyt.</strong> Se liikkuu yhden ruudun per näppäinpainallus, odottaa käyttöjärjestelmän näppäintoistoa ja vinoon menee vain viimeisin näppäin (r. 990-993). Shooter tekee oman WASD-liikkeen pelin ajaksi ja kytkee clientin oman tilan pois (Shooter 0.7.0).
+</li>
+<li><strong>Maali palvelimen ruudusta, ei piirretystä paikasta.</strong> Mitattu 19.10.2026: palvelin ottaa askeleen 500 ms kierroksessa ja kertoo tilaviestissä lähtö- ja kohderuudun; client piirtää noin 480 ms perässä. Kun maali laskettiin piirretystä paikasta, hahmo pysähteli ja otti askeleen taaksepäin. Nyt maali on palvelimen nykyinen ruutu + painettu suunta, yksi ruutu, ja se lähetetään heti kun näppäimet muuttuvat ja aina kun palvelin kertoo ottaneensa askeleen (Shooter 1.10.0, r. 303-327, 1023-1046). Tilaviesti luetaan käärimällä clientin oma viestinkäsittelijä (r. 310-325). Mitattu: lähtöviive 366 -&gt; 289 ms, pysähdyksiä 0.
+</li>
+<li><strong>Kaksi suuntatilaa:</strong> ruudukon suunta ja ruudun suunta (ylös = suoraan ylös ruudulla eli vino askel ruudukossa). Ruudun suunta on oletus (Shooter 1.6.1-1.6.2, r. 998-1002).
+</li>
+<li><strong>Raja:</strong> jo lähetettyä seuraavaa ruutua ei voi perua, joten näppäimen irrotuksen jälkeen hahmo voi ottaa yhden askeleen (r. 1030-1031).
+</li>
+<li><strong>Clientin asetus skriptistä:</strong> clientin oma näppäinliiketila on asetus selaimen <code>localStorage</code>ssa, ja client kuuntelee <code>storage</code>-tapahtumaa. Kirjoitus ja itse lähetetty <code>StorageEvent</code> päivittävät saman tilan kuin asetusvalikon ruksi (r. 1213-1222).
+</li>
+<li><strong>Kamera</strong> seuraa omaa hahmoa samalla tavalla kuin kameralukko (R.7, r. 948-988).
+</li></ul>
+<h2 id="s-6-kuolema-ja-syötteen-esto">S.6 Kuolema ja syötteen esto</h2>
+<ul>
+<li><strong>Kuollut ei saa tehdä mitään.</strong> Kuolleena kaikki hiiren napit huoneen kankaalla estetään (oikea klikkaus avasi kävelyvalikon), WASD ja ampuminen pysähtyvät, ja ase otetaan kädestä (Shooter 1.2.1, r. 1154-1160). Hahmo makaa paikallisesti (R.4).
+</li>
+<li><strong>Liike vai chat.</strong> Pelin aikana on kaksi tilaa: liike (näppäimet liikkuvat ja ampuvat) ja chat (Enter tai klikkaus chat-kenttään). Enter lähettää ja palaa liikkeeseen, Esc palaa ilman lähetystä (Shooter 0.9.3, r. 1162-1211). Client palauttaa fokuksen chat-kenttään lähetyksen jälkeen, joten kenttä irrotetaan uudelleen 0, 80, 200 ja 400 ms kohdalla (1.3.4).
+</li>
+<li><strong>Kirjaimet valuivat chattiin.</strong> Liiketilassa muu kuin liikenäppäin sai clientin fokusoimaan chat-kentän, ja kirjain jäi sinne. Nyt tulostuvat näppäimet pysäytetään kaappausvaiheessa ennen clientiä (Shooter 1.6.3, r. 1186-1195).
+</li>
+<li><strong>Clientin tilaa ei palauteta sokeasti.</strong> Kun peli palautti clientin näppäinliiketilan lopuksi päälle, kirjaimet lähtivät pelin jälkeen chattiin yksitellen. Nyt tilaa ei palauteta (Shooter 0.9.5, r. 1058-1061).
+</li>
+<li><strong>Chat-kuplat</strong> ovat pelin aikana puoliläpinäkyviä, ja niiden läpi voi klikata (Shooter 1.6.5).
+</li></ul>
+<h2 id="s-7-tiimit-pelimuodot-ja-isäntä">S.7 Tiimit, pelimuodot ja isäntä</h2>
+<ul>
+<li><strong>Tiimit</strong> (punainen/sininen) kulkevat liittymistapahtuman kentässä; oma tiimi ei voi osua, ja jalkoihin piirretään tiimirengas (Shooter 1.3.0).
+</li>
+<li><strong>Pelimuodot:</strong> Vapaa (oletus), Tappomatsi ja Kierrokset (Shooter 1.7.0), Kukkula ja elvytys (1.13.0), zombimoodi (1.15.0). Elvytyksessä kaatunut itse päättää heräämisestään, kuten osumissa.
+</li>
+<li><strong>Ilman palvelinta joku on silti päättäjä.</strong> Ensiavut, pisteet ja kierroksen loppu tarvitsevat yhden päättäjän. Ensin se oli "aakkosissa ensimmäinen pelissä oleva", koska sama sääntö antaa saman tuloksen jokaisessa clientissä ilman lisäviestejä (r. 564-572). Versiosta 1.12.0 alkaen päättäjä on pelin luonut isäntä, jos hän on pelissä, ja muuten aakkossääntö.
+</li>
+<li><strong>Kaksi isäntää samaan aikaan</strong> (esimerkiksi kaksi aloittaa yhtä aikaa): aiemmin aloitettu peli voittaa, jotta kaikki päätyvät samaan peliin ilman lisäviestejä (r. 442-458).
+</li>
+<li><strong>Pelin luvut ovat asetuksia, eivät vakioita.</strong> Palaute 20.10.2026: "tappomatsiin on kovakoodattu noi numerot". Max HP, vahinkokerroin, herätysaika, suoja ja ensiavut tulivat isännän asetuksiksi, ja viestissä kulkevat vain oletuksesta poikkeavat arvot, jolloin vanhat versiot toimivat oletuksilla (Shooter 1.12.0, r. 63-67, 89-119).
+</li></ul>
+<h2 id="s-8-liittyminen-ja-aula">S.8 Liittyminen ja aula</h2>
+<ul>
+<li><strong>Ongelma:</strong> mitattiin 20.10.2026, että kahdeksasta huoneessa olleesta pelaajasta kukaan ei ollut liittynyt peliin.
+</li>
+<li><strong>Aula:</strong> pelillä on vaiheet aula -&gt; lähtölaskenta 3-2-1 -&gt; käynnissä -&gt; loppuruutu -&gt; aula. Skripti, joka on päällä mutta ei pelissä, kertoo läsnäolostaan omalla tapahtumallaan, joten isäntä näkee kuka on valmiina liittymään. Aulassa ja laskennan aikana näppäimiin, hiireen ja chattiin ei kosketa (Shooter 1.14.0, 1.15.2 r. 82-90).
+</li>
+<li><strong>Versioportti:</strong> peli ei ala, jos jollakulla on liian vanha versio, vaan aloittaja näkee kenen pitää päivittää (1.15.2 r. 2994). Syy: eri versiot laskevat osumat ja säännöt eri tavalla (S.4).
+</li></ul>
+<h2 id="s-9-synkronointi-pelaajien-välillä">S.9 Synkronointi pelaajien välillä</h2>
+<p><strong>Shooter: tapahtumat ilman kuittausta.</strong> Muut kuin oma kehys eivät saa kuittausta, joten pudonnut kehys näkyy eri clienteissa eri tilastoina (r. 376-378). Myöhään liittyvä tarvitsee ottelun tilan: alussa isäntä toisti sen 10 s välein, versiosta 1.10.0 isäntä lähettää tilan ja ensiavut silloin kun uusi pelaaja liittyy (r. 709).</p>
+<p><strong>Left 4 Kupla: isäntä simuloi, kaista lasketaan.</strong> Zombien määrän katto lasketaan kanavan omista rajoista (10 kehystä / 2 s, 12 tapahtumaa ja noin 2400 tavua kehyksessä), jotta isäntä ei tuki kanavaa (1.15.2 r. 120-141). Avoin oppi: kahden clientin ensimmäisessä testissä (20.10.2026) zombien määrä erosi clientien välillä samoina hetkinä, eikä syytä selvitetty loppuun.</p>
+<p><strong>Huone-efektin zombipeli: kolme vaihetta.</strong></p>
+<ol>
+<li><strong>Deterministinen simulaatio.</strong> Jokainen client laski zombit itse samasta siemenestä ja kellotikistä: sama satunnaislukugeneraattori ja kiinteä naapurijärjestys reittihaussa, jotta kaikki tekevät saman valinnan (<code>zombit-jaettu.js:350-352</code>). Syöte on palvelimen jakama pelaajien sijainti.
+</li>
+<li><strong>Ansa: uudelleenlataus.</strong> Huoneskripti latautuu uudelleen jokaisen julkaisun jälkeen. Kun tila laskettiin alusta nykysijainneilla, zombit olivat heti hitaimman pelaajan päällä, eli jokainen julkaisu olisi tappanut jonkun. Korjaus: tila säilyy <code>window</code>-oliossa uudelleenlatauksen yli (<code>zombit-jaettu.js:551-552</code>; 29.10.2026).
+</li>
+<li><strong>Deterministisyys ei riittänyt.</strong> Palaute 30.10.2026: zombit eivät ole yhteisiä, jos ne eivät ole synkassa. Pienet erot (myöhään tullut client, eri tikki) kasvoivat. Korjaus: yksi johtaja lähettää tilannekuvan, ja muut omaksuvat sen. Kanava on clientin palvelinpuolinen skriptidatakanava <code>window.kuplaScripts</code> (<code>subscribe</code> / <code>send</code> / <code>on</code>), jossa palvelin rajaa 3 lähetystä sekunnissa per käyttäjä ja noin 8000 merkkiä per viesti; tilannekuva lähtee 350 ms välein, ja virheen 1004/429 jälkeen hitaammin (<code>zombit-jaettu.js:84-99, 2855-2870, 3208-3225</code>). Omaksuminen tehtiin pehmeäksi, koska kova nollaus nyki ("tökkii", 30.10.2026).
+</li></ol>
+<p>Kuolema tunnistettiin aluksi vain uhrin omassa clientissä, joten muiden ruudulla pelaaja "otti vahinkoa eikä kuollut" (31.10.2026). Nykyversiossa kuolemasta lähtee oma viesti; jos palvelin hylkää sen rajan takia (1004/429), se lähetetään kerran uudelleen, ja vastaanotto on idempotentti, joten tuplaviesti ei haittaa (<code>zombit-jaettu.js:3219-3225</code>).</p>
+<h2 id="s-10-jakelu">S.10 Jakelu</h2>
+<ul>
+<li><strong>Messenger-lisäosakortti.</strong> Shooter jaettiin Messengerin yleisellä kanavalla lisäosakorttina, joka on pieni lataaja: se hakee aina uusimman version, joten korttia ei tarvitse jakaa uudelleen jokaisen version jälkeen (19.10.2026). Pelaajan ei tarvitse asentaa mitään muuta.
+</li>
+<li><strong>Testiryhmän päivitysnappi.</strong> Testiversioille tehtiin oma lataaja, joka tarkistaa uuden version 5 minuutin välein (väli johdettu lähteen välimuistiohjeesta <code>Cache-Control: max-age=300</code>) ja näyttää napin "Shooter X saatavilla (sinulla Y)". Painallus purkaa vanhan instanssin ja ajaa uuden ilman sivun latausta (20.10.2026).
+</li>
+<li><strong>Yksi instanssi kerrallaan.</strong> Uudelleenasennus jätti vanhat instanssit henkiin: yhdellä testaajalla mitattiin 31 Shooterin näppäinkuuntelijaa, eli noin 15 vanhaa instanssia, jotka ajoivat yhä vanhaa chat-logiikkaa. Korjaus: kaikki kuuntelijat, ajastimet ja piirtosilmukat kulkevat yhden <code>AbortController</code>in kautta, ja uusi asennus katkaisee edellisen (Shooter 1.5.0, r. 74-86).
+</li>
+<li><strong>Huone-efekti:</strong> client lataa huone-efektien moottorin, joka ajaa huoneen skriptit ja tarkistaa muutokset noin 15 s välein.
+</li>
+<li>Versio kannattaa näyttää käyttöliittymässä, jotta nähdään, päivittyikö lataaja (Shooter 1.6.4, Resin pyyntö).
+</li></ul>
+<h2 id="s-11-suorituskyky">S.11 Suorituskyky</h2>
+<ul>
+<li><strong>Ei DOM-hakuja joka ruudulla.</strong> Profiilissa huoneen kankaan haku ja sen koon luku veivät 3,4 % + 3,9 %; kangas ja sen koko tallennetaan nyt 500 ms ajaksi (Shooter 0.9.2, r. 329-337).
+</li>
+<li><strong>Logiikka ja piirto erikseen.</strong> Pelilogiikka 30 ms Worker-ajastimessa (toimii myös piilotetussa välilehdessä), piirto <code>requestAnimationFrame</code>issa ja paneeli 250 ms välein (r. 740-782, 925).
+</li>
+<li><strong>Esteiden kartta</strong> lasketaan enintään kerran sekunnissa (r. 599-600).
+</li></ul>
+<h2 id="s-12-kalleimmat-ansat">S.12 Kalleimmat ansat</h2>
+<table><thead><tr><th>palaute tai oire</th><th>syy</th><th>korjaus</th><th>versio</th></tr></thead><tbody>
+<tr><td>Zoomilla 2 luodit eivät lähde hahmosta</td><td>oma ruutukaava, zoom kertoo myös puolikkaan leveyden</td><td>ruutupaikka moottorin kaavalla / kutsuilla (R.1)</td><td>1.6.5</td></tr>
+<tr><td>Kirjaimia valuu chattiin</td><td>noin 15 vanhaa instanssia + clientin fokus</td><td><code>AbortController</code>, näppäinten pysäytys</td><td>1.5.0, 1.6.3</td></tr>
+<tr><td>Nuoli kulkee pelaajan läpi mutta ei osu</td><td>osuma ruuduista, rata piirretty korkeudelle</td><td>osuma hahmon kuvan alueesta</td><td>1.10.14-1.10.15</td></tr>
+<tr><td>WASD nykii ja ottaa askeleen taaksepäin</td><td>maali piirretystä paikasta, joka on askeleen jäljessä</td><td>maali palvelimen ruudusta, tapahtumista</td><td>1.10.0</td></tr>
+<tr><td>Kiinteä 80 ms näppäinodotus</td><td>arvattu luku</td><td>mitattu: palvelin käyttää viimeisintä maalia; odotus pois</td><td>1.10.0</td></tr>
+<tr><td>Kehyksiä katoaa ryöpyssä</td><td>palvelin käsittelee paketit rinnakkain</td><td>oma kaiku kuittauksena</td><td>1.10.0</td></tr>
+<tr><td>Kuolleena voi kävellä</td><td>oikea klikkaus ohitti eston</td><td>kaikki napit estetty kuolleena</td><td>1.2.1</td></tr>
+<tr><td>Kirjaimet lähtevät chattiin pelin jälkeen</td><td>clientin näppäinliiketila palautettiin päälle</td><td>ei palauteta</td><td>0.9.5</td></tr>
+<tr><td>Klikkiammunta ei toimi oikealla hiirellä</td><td><code>pointerdown</code>in esto estää <code>mousedown</code>in; synteettinen testi läpäisi</td><td>ammutaan <code>pointerdown</code>ista, testataan oikealla klikillä</td><td>0.9.4</td></tr>
+<tr><td>Hahmo "liikkui itsestään"</td><td>herätys käveli satunnaiseen ruutuun</td><td>herätyskävely pois</td><td>1.9.7</td></tr>
+<tr><td>Ensiapu ilmestyy esineen päälle</td><td>kuljettavuus katsottiin vain korkeudesta</td><td>esine, jonka päälle ei voi astua, on este</td><td>1.11.3</td></tr>
+<tr><td>Zombeja ei synny tietyssä huoneessa</td><td>huoneen oven tieto puuttui, synty palautti hiljaa <code>false</code></td><td>reunat varalle + varoitus aina</td><td>1.15.1</td></tr>
+<tr><td>Jokainen julkaisu tappaa hitaimman</td><td>tila laskettiin alusta uudelleenlatauksessa</td><td>tila säilyy uudelleenlatauksen yli</td><td>huone-efekti 29.10.</td></tr>
+</tbody></table>
+<p>Kaksi työtapaoppia samoilta päiviltä:</p>
+<ul>
+<li><strong>Muokkauksen onnistumisilmoitus ei ole muokkaus.</strong> Skriptattu tekstikorvaus ei osunut, mutta versio nousi ja muutos ilmoitettiin valmiiksi (Shooter 1.8.2, korjattu 1.8.3). Muutos tarkistetaan lukemalla arvo elävästä clientista.
+</li>
+<li>**<code>//</code>-kommentti rivin keskellä** nielaisi loput rivin koodista, eikä syntaksitarkistus huomannut sitä, koska syntaksi pysyi kelvollisena. Rivin sisään lisätään vain <code>/* */</code>-kommentteja (19.10.2026).
+</li></ul>
+</body>
+</html>
