@@ -22,6 +22,8 @@ a{color:#2457c5}li{margin:.2em 0}</style>
 <li><strong>Käytetty</strong> = lähderivi luettu, ja sama kutsu on ollut käytössä toimivassa skriptissä (päivä suluissa). Sitä ei ajettu tätä sivua varten uudelleen.
 </li>
 <li><strong>Vain lähde</strong> = luettu lähdekoodista, ei kokeiltu.
+</li>
+<li><strong>Mitattu 18.12.2026</strong> = ajettu tätä sivua varten elävässä clientissä pelkkinä lukulausekkeina (mitään ei muutettu). Käytössä vain kohdassa R.12, jonka lähderivit ovat client-commitista <code>463a2edce14c</code> (18.12.2026).
 </li></ul>
 <h2 id="sisällys">Sisällys</h2>
 <ul>
@@ -50,6 +52,8 @@ a{color:#2457c5}li{margin:.2em 0}</style>
 <li><a href="#r-10-mitä-ei-tavoiteta-suoraan">R.10 Mitä ei tavoiteta suoraan</a>
 </li>
 <li><a href="#r-11-tiivistelmä">R.11 Tiivistelmä</a>
+</li>
+<li><a href="#r-12-pixi-ticker-renderöijä-ja-stage">R.12 PIXI: Ticker, renderöijä ja stage</a>
 </li></ul>
 </li>
 <li><a href="#osa-2-opit-kupla-shooter-ja-zombipeli-miten-ne-toteutettiin">Osa 2. Opit: Kupla Shooter ja zombipeli</a>
@@ -97,7 +101,7 @@ a{color:#2457c5}li{margin:.2em 0}</style>
 </li>
 <li>Piirtovahti (Stage Render Gate) piirtää ruudun vain silloin, kun PIXI huomaa jonkin muuttuneen (<code>Nitro_Render_V3/packages/utils/src/StageRenderGate.ts:1-17</code>).
 </li></ol>
-<p>Skripti pääsee käsiksi kohtiin 3-5. PIXI-kirjastoa, sen Tickeriä, renderöijää tai stagea ei ole <code>window</code>-oliossa (ks. R.10).</p>
+<p>Skripti pääsee käsiksi kohtiin 3-5. PIXI-kirjastoa, sen Tickeriä, renderöijää tai stagea ei ole <code>window</code>-oliossa; niihin pääsee sisäisiä kenttiä pitkin (R.12).</p>
 <pre><code>// Yhteinen alku tämän osan esimerkeille
 const RE = window.NitroDevTools &amp;&amp; window.NitroDevTools.roomEngine;
 const huone = RE &amp;&amp; RE.activeRoomId;
@@ -113,9 +117,9 @@ const V = esim &amp;&amp; esim.getLocation().constructor;</code></pre>
 </li>
 <li><strong>Huoneolion paikka ruudulla:</strong> <code>RE.getRoomObjectScreenLocation(huone, id, kategoria, 1)</code> palauttaa jalkapisteen ja <code>RE.getRoomObjectBoundingRectangle(huone, id, kategoria, 1)</code> olion kuvan suorakaiteen. Molemmat huomioivat zoomin ja kameran siirron (<code>RoomEngine.ts:3017-3045</code>, <code>:1620-1660</code>). Kategoriat: 10 lattia, 20 seinä, 100 hahmo. <strong>Käytetty</strong> (pään päälle piirretyt merkit).
 </li>
-<li>**Piirtopinnan <code>&lt;canvas&gt;</code>-elementti sivulla:** client liittää renderöijän kankaan elementtiin <code>.roomView-background</code> (<code>DarkUI/src/components/room/RoomView.tsx:158,191</code>). Koordinaatit ovat tämän kankaan vasemmasta yläkulmasta.
+<li><strong>Piirtopinnan <code>&lt;canvas&gt;</code>-elementti sivulla:</strong> client liittää renderöijän kankaan elementtiin <code>.roomView-background</code> (<code>DarkUI/src/components/room/RoomView.tsx:158,191</code>). Koordinaatit ovat tämän kankaan vasemmasta yläkulmasta.
 </li></ul>
-<p><strong>Ansa: zoom.</strong> Kun huonetta zoomataan alle tason 1 tai tasojen väliin, client kutistaa kankaan CSS:llä ja käärii huonemoottorin metodit <code>getRoomObjectScreenLocation</code> ja <code>getRoomObjectBoundingRectangle</code> niin, että ne palauttavat oikeat ruutukoordinaatit (<code>DarkUI/src/api/room/RoomZoomController.ts:15-17,730-745</code>). **Käytä siis näitä kahta kutsua, älä laske paikkaa itse <code>geometry</code>-oliosta**: oma kaava menee väärin zoomatessa. Meillä kävi juuri näin Kupla Shooterin luotien kanssa zoomilla 2 (korjattu Shooter 1.6.5, 19.10.2026).</p>
+<p><strong>Ansa: zoom.</strong> Kun huonetta zoomataan alle tason 1 tai tasojen väliin, client kutistaa kankaan CSS:llä ja käärii huonemoottorin metodit <code>getRoomObjectScreenLocation</code> ja <code>getRoomObjectBoundingRectangle</code> niin, että ne palauttavat oikeat ruutukoordinaatit (<code>DarkUI/src/api/room/RoomZoomController.ts:15-17,730-745</code>). <strong>Käytä siis näitä kahta kutsua, älä laske paikkaa itse <code>geometry</code>-oliosta</strong>: oma kaava menee väärin zoomatessa. Meillä kävi juuri näin Kupla Shooterin luotien kanssa zoomilla 2 (korjattu Shooter 1.6.5, 19.10.2026).</p>
 <p><strong>Ansa: väärä canvas.</strong> Sivulla on useita <code>&lt;canvas&gt;</code>-elementtejä; esimerkiksi tavaraluettelon esikatselu on oma kankaansa, ja se voi olla jopa suurempi kuin huoneen kangas. Meidän merkit seurasivat kahdesti tavaraluetteloikkunaa, kun kangas valittiin koon perusteella (ohjain-skripti, <code>ohjain.user.js:1156-1161</code>). Valitse <code>.roomView-background &gt; canvas</code>.</p>
 <pre><code>// Merkki pelaajan pään päälle (oma DOM-kerros; ks. R.6)
 const ud = RE._roomSessionManager.getSession(huone).userDataManager.getUserDataByName('Nimi');
@@ -283,7 +287,7 @@ console.log(c.toDataURL('image/png').length);
 tekstuuri.destroy(true);</code></pre>
 <p><strong>Ansat:</strong></p>
 <ul>
-<li>**Älä käytä kutsua <code>RE.saveTextureAsScreenshot</code> kuvan ottamiseen.** Se on kameran tallennus: se rakentaa huonekuvaviestin ja lähettää sen palvelimelle (<code>RoomEngine.ts:3834-3849</code>). Meillä vanha kuvatyökalu käytti sitä ja yritti siepata viestin ennen lähetystä; sieppaus ehti usein purkautua, ja kuvia meni palvelimelle kymmeniä (28.9.2026: 37 kertaa 9 minuutissa, ja tilin valokuvalaskuri nousi 67:llä).
+<li><strong>Älä käytä kutsua <code>RE.saveTextureAsScreenshot</code> kuvan ottamiseen.</strong> Se on kameran tallennus: se rakentaa huonekuvaviestin ja lähettää sen palvelimelle (<code>RoomEngine.ts:3834-3849</code>). Meillä vanha kuvatyökalu käytti sitä ja yritti siepata viestin ennen lähetystä; sieppaus ehti usein purkautua, ja kuvia meni palvelimelle kymmeniä (28.9.2026: 37 kertaa 9 minuutissa, ja tilin valokuvalaskuri nousi 67:llä).
 </li>
 <li><strong>Animoidut kalusteet.</strong> <code>createTextureFromRoom</code> voi ajaa visualisointien päivityksen, joten piilotettu animoitu kaluste voi ilmestyä kuvaan (mitattu 28.9.2026). Piilotus kuvaa varten: aseta spritet <code>visible = false</code> ja <code>alpha = 0</code> juuri ennen kutsua ja palauta heti.
 </li>
@@ -305,9 +309,9 @@ tekstuuri.destroy(true);</code></pre>
 <p>Skriptin kannattaa tarkistaa <code>document.visibilityState === 'visible'</code> ennen kuin se piirtää tai ottaa kuvia.</p>
 <h2 id="r-10-mitä-ei-tavoiteta-suoraan">R.10 Mitä ei tavoiteta suoraan</h2>
 <ul>
-<li><strong>PIXI-kirjasto, Ticker, renderöijä ja stage</strong> eivät ole <code>window</code>-oliossa (haku: <code>window.X =</code>- ja <code>globalThis</code>-asetukset DarkUI:n ja Nitro_Render_V3:n lähteessä). Meidän skripteissä niihin on päästy vain sisäisiä polkuja pitkin, jotka riippuvat PIXI:n sisäisistä kentistä ja voivat lakata toimimasta PIXI-päivityksessä, joten niitä ei kirjoiteta tähän ohjeeksi.
+<li><strong>PIXI-kirjasto, Ticker, renderöijä ja stage</strong> eivät ole <code>window</code>-oliossa (haku: <code>window.X =</code>- ja <code>globalThis</code>-asetukset DarkUI:n ja Nitro_Render_V3:n lähteessä). Niihin pääsee huoneen piirtopinnan ja PIXI:n sisäisten kenttien kautta, ja niiden luvut saa clientin diagnostiikasta: ks. R.12.
 </li>
-<li>**Clientin <code>RequestStageRender()</code>** (piirtovahdin ohitus).
+<li><strong>Clientin <code>RequestStageRender()</code></strong> (piirtovahdin ohitus).
 </li>
 <li><strong>Hahmorenderöijä</strong> suoraan (vain hahmon visualisoinnin kautta, R.8).
 </li></ul>
@@ -331,10 +335,66 @@ tekstuuri.destroy(true);</code></pre>
 </li>
 <li>Oma kerros: <code>&lt;canvas&gt;</code> <code>position:fixed; pointer-events:none</code>, paikat ruutupaikkakutsuilla.
 </li>
-<li>Kuvat: <code>createTextureFromRoom</code> + <code>ImageResult.getImage()</code>; <code>getFurnitureFloorImage</code>; hahmo <code>createAvatarImage</code>. **Ei koskaan <code>saveTextureAsScreenshot</code>** (lähettää palvelimelle).
+<li>Kuvat: <code>createTextureFromRoom</code> + <code>ImageResult.getImage()</code>; <code>getFurnitureFloorImage</code>; hahmo <code>createAvatarImage</code>. <strong>Ei koskaan <code>saveTextureAsScreenshot</code></strong> (lähettää palvelimelle).
 </li>
 <li>Piilotettu välilehti: moottori ei päivity, hahmokuva puuttuu, oma <code>requestAnimationFrame</code> pysähtyy.
+</li>
+<li>PIXI (R.12): luvut <code>NitroDevTools.diagnostics.snapshot().renderer</code>; renderöijä <code>kangas.master.parentRenderGroup.instructionSet.renderPipes.*.renderer / _renderer</code>; stage <code>kangas.master.parent</code>; Ticker-oliota ei saa lukemalla. Kaikki sisäisiä kenttiä.
 </li></ul>
+<h2 id="r-12-pixi-ticker-renderöijä-ja-stage">R.12 PIXI: Ticker, renderöijä ja stage</h2>
+<p>PIXI-kirjastoa ja sen olioita ei ole <code>window</code>-oliossa: <code>window.PIXI</code> ja <code>__PIXI_APP__</code>, <code>__PIXI_RENDERER__</code>, <code>__PIXI_STAGE__</code>, <code>__PIXI_DEVTOOLS__</code> ovat <code>undefined</code> (<strong>mitattu 18.12.2026</strong>). Client antaa kuitenkin luvut julkisesti, ja itse olioihin pääsee huoneen piirtopinnasta. Tämän kohdan mittaukset ajettiin yhdessä elävässä clientissä pelkkinä lukulausekkeina (olio olemassa, tyyppi, avainkentät); mitään ei muutettu, kirjoitettu tai lähetetty.</p>
+<p><strong>Varoitus:</strong> kohdat 2-4 nojaavat PIXI:n (versio <code>^8.19.0</code>, <code>Nitro_Render_V3/package.json:42</code>) ja clientin sisäisiin kenttiin. Ne voivat lakata toimimasta client- tai PIXI-päivityksessä ilman ilmoitusta. Tarkista joka kerta, että olio löytyi, ja jätä toiminto pois, jos ei löytynyt. Luokkien nimet ovat minifioituja (renderöijän <code>constructor.name</code> oli mitattaessa <code>Pxe</code>), joten tunnista oliot kentistä, älä nimestä.</p>
+<h3 id="1-luvut-ilman-sisäisiä-kenttiä-nitrodevtools">1. Luvut ilman sisäisiä kenttiä: NitroDevTools</h3>
+<ul>
+<li><code>NitroDevTools.diagnostics.snapshot().renderer</code> palauttaa renderöijän tyypin, koon ja resoluution, stagen olioiden määrän (<code>stage.displayObjects</code>) ja Tickerin luvut <code>ticker.fps</code>, <code>maxFPS</code>, <code>deltaMS</code>, <code>elapsedMS</code>, <code>lastTime</code> (<code>Nitro_Render_V3/src/Diagnostics.ts:220-261</code>; ikkunaan <code>Nitro_Render_V3/src/DevTools.ts:26-31</code>). Jos diagnostiikka on käynnissä, <code>snapshot()</code> palauttaa viimeisimmän tallennetun näytteen eikä laske uutta (<code>Diagnostics.ts:893-898</code>), joten katso <code>capturedAt</code>. Kutsu käy läpi koko stagen puun, joten sitä ei kannata kutsua joka ruudulla. <strong>Mitattu 18.12.2026</strong> (fps 59,88, maxFPS 60, resoluutio 1,5, stagessa 587 oliota).
+</li>
+<li><code>NitroDevTools.renderGate()</code> palauttaa piirtovahdin laskurit <code>{ enabled, renderedFrames, skippedFrames }</code> ja <code>NitroDevTools.framePacing()</code> ruututahdistuksen <code>{ enabled, rafInterval, rafCount }</code> (<code>DevTools.ts:29-30</code>; <code>Nitro_Render_V3/packages/utils/src/StageRenderGate.ts:36</code>, <code>TickerFramePacing.ts:28</code>). <strong>Mitattu 18.12.2026.</strong>
+</li></ul>
+<p>Jos tarvitset vain lukuja (FPS, resoluutio, kuinka moni ruutu jätettiin piirtämättä), käytä näitä äläkä kohtia 2-4.</p>
+<h3 id="2-renderöijä">2. Renderöijä</h3>
+<p>PIXI 8 ei jätä <code>&lt;canvas&gt;</code>-elementtiin viitettä renderöijään. Huoneen <code>master</code>-säiliö on stagen lapsi (kohta 3), joten sen <code>parentRenderGroup</code> on stagen render group, ja sen piirtoputket (<code>instructionSet.renderPipes</code>) pitävät viitettä renderöijään: osalla kenttä on <code>renderer</code>, osalla <code>_renderer</code>.</p>
+<pre><code>const RE = window.NitroDevTools &amp;&amp; window.NitroDevTools.roomEngine;
+const kangas = RE &amp;&amp; RE.getRoomInstanceRenderingCanvas(RE.activeRoomId, 1);
+const etsiRenderoija = rg =&gt; {
+  const putket = rg &amp;&amp; rg.instructionSet &amp;&amp; rg.instructionSet.renderPipes;
+  if (!putket) return null;
+  for (const k of Object.keys(putket)) {
+    const p = putket[k], r = p &amp;&amp; (p.renderer || p._renderer);
+    if (r &amp;&amp; typeof r.resize === 'function' &amp;&amp; r.canvas &amp;&amp; ('resolution' in r)) return r;
+  }
+  return null;
+};
+const renderoija = kangas &amp;&amp; kangas.master &amp;&amp; etsiRenderoija(kangas.master.parentRenderGroup);
+if (!renderoija) console.warn('Renderöijää ei löytynyt (ei huoneessa, tai client on muuttunut)');</code></pre>
+<p><strong>Mitattu 18.12.2026:</strong> putkia oli 13, ja jokaisesta löytyi sama renderöijä; <code>renderoija.name === 'webgl'</code>, <code>resolution</code> 1,5 (= laitteen <code>devicePixelRatio</code>), ja <code>renderoija.canvas</code> on sivun ensimmäinen <code>&lt;canvas&gt;</code>. Clientin oma viite on <code>GetRenderer()</code> (<code>Nitro_Render_V3/packages/utils/src/GetRenderer.ts:4, 226-242</code>), yksi olio koko istunnon ajan. Meidän skaalavahti-prototyyppi (0.1.1, r. 300-334) hakee renderöijän samalla tavalla; prototyyppiä ei ole mitattu käytössä.</p>
+<p><strong>Ansat:</strong></p>
+<ul>
+<li><code>renderoija.resize(...)</code> tyhjentää piirtopuskurin. Client piirtää siksi heti perään: <code>kangas.render(-1, true)</code> ja <code>R.render(R.lastObjectRendered)</code> (<code>DarkUI/src/api/room/RoomZoomController.ts:207-214</code>). Vain lähde.
+</li>
+<li>Clientin omat koonmuutokset (huoneeseen tulo, zoom) asettavat resoluution uudelleen, joten skriptin vaihtama resoluutio ei pysy, ellei skripti kääri <code>resize</code>-kutsua (skaalavahti 0.1.1, r. 336-356). Vain lähde.
+</li></ul>
+<h3 id="3-stage">3. Stage</h3>
+<p><code>kangas.master.parent</code> on stage. Client lisää huoneen näyttöolion suoraan stageen (<code>DarkUI/src/hooks/rooms/useRoom.ts:329, 384</code>; stage <code>Nitro_Render_V3/packages/utils/src/GetStage.ts:3-9</code>, yksi olio koko istunnon ajan).</p>
+<pre><code>const stage = kangas &amp;&amp; kangas.master &amp;&amp; kangas.master.parent;   // jatkaa R.12 kohdan 2 esimerkkiä</code></pre>
+<p><strong>Mitattu 18.12.2026:</strong> <code>master.parent</code> on puun juuri (yksi taso ylöspäin), sama olio kuin <code>renderoija.lastObjectRendered</code> ja <code>kangas.master.parentRenderGroup.root</code>; sen <code>eventMode</code> on <code>'none'</code>, ja huoneen <code>master</code> on sen ainoa lapsi.</p>
+<p><strong>Ansat:</strong></p>
+<ul>
+<li>Stage ei ota vastaan hiirtä: <code>eventMode = 'none'</code> ja <code>interactiveChildren = false</code> (<code>GetStage.ts:5-7</code>), ja client tuhoaa PIXI:n tapahtumajärjestelmän (<code>renderer.events?.destroy()</code>, <code>GetRenderer.ts:230</code>). PIXI:n osoitintapahtumat eivät siis toimi stageen lisätyissä olioissa; käytä DOM-tapahtumia (R.6). Vain lähde.
+</li>
+<li>Piirtovahti piirtää stagen vain, kun PIXI huomaa muutoksen (R.0 kohta 6). Lisäys, siirto, näkyvyys ja tekstuurin vaihto huomataan; suotimen arvojen muutosta ei, ja clientin <code>RequestStageRender()</code> ei ole skriptin ulottuvilla (R.10). Huomaamaton muutos näkyy viimeistään 250 ms:n kuluttua (<code>StageRenderGate.ts:4-17</code>). Vain lähde.
+</li>
+<li>Huoneen vaihtuessa <code>master</code> vaihtuu (<code>useRoom.ts:437</code> poistaa vanhan), mutta stage pysyy samana. Hae piirtopinta uudelleen jokaisessa huoneessa.
+</li></ul>
+<h3 id="4-ticker">4. Ticker</h3>
+<p>Client käyttää PIXI:n jaettua Tickeriä (<code>Ticker.shared</code>, <code>Nitro_Render_V3/packages/utils/src/GetTicker.ts:3</code>) ja lisää siihen huonemoottorin päivityksen, piirron ja tekstuurivaraston siivouksen (<code>DarkUI/src/daybreak/runtime.ts:171-173</code>).</p>
+<p><strong>Ticker-oliota ei saa pelkällä lukemisella.</strong> Haku renderöijän ja sen kenttien, huonemoottorin, piirtopinnan, stagen ja diagnostiikan omista kentistä (yksi taso, ehto: kentät <code>_minElapsedMS</code> ja <code>deltaMS</code>) ei löytänyt sitä (<strong>mitattu 18.12.2026</strong>). Luvut saa kohdan 1 diagnostiikasta. Olion saa vain kiinni, kun Ticker kutsuu kuuntelijaansa:</p>
+<ul>
+<li><strong><code>Function.prototype.call</code>-sieppaus.</strong> Meidän FPS-korjaus (1.0.0, r. 25-33) korvasi hetkeksi <code>Function.prototype.call</code>in ja tunnisti Tickerin argumentista, jolla on kentät <code>_minElapsedMS</code> ja <code>deltaMS</code>, ja palautti alkuperäisen heti osuman jälkeen tai 3 s kuluttua. Skriptin oman merkinnän mukaan näin kiinni saatu Ticker ei välttämättä ole se, jota clientin asetukset muuttavat (r. 37-38), joten se teki korjauksensa kaikkien Tickerien yhteiseen prototyyppiin. <strong>Käytetty</strong> (22.10.2026). Korvaus koskee jokaista sivun funktiokutsua sen voimassa ollessa.
+</li>
+<li><strong>Huonemoottorin päivitys.</strong> Client kutsuu joka ruudulla <code>GetRoomEngine().update(ticker)</code> (<code>runtime.ts:135-139</code>), ja <code>NitroDevTools.roomEngine</code> on sama olio (<code>DevTools.ts:27</code>). Kertakääre <code>roomEngine.update</code>-metodiin saisi siis jaetun Tickerin seuraavalla ruudulla ilman globaalia korvausta. <strong>Vain lähde</strong>, ei kokeiltu.
+</li></ul>
+<p>FPS-korjauksen alkuperäinen syy on korjattu clientissä: asetukset antavat Tickerille luvun (<code>DarkUI/src/components/user-settings/pages/ViewSettingsPage.tsx:233</code>, <code>parseInt</code>), ja FPS-laskuri on asetuksissa (<code>ViewSettingsPage.tsx:423</code>). Pelkkää FPS:n näyttämistä varten Tickeriä ei siis enää tarvitse siepata.</p>
+<p>Piilotetussa välilehdessä Ticker ei käy (R.9).</p>
 <h1 id="osa-2-opit-kupla-shooter-ja-zombipeli-miten-ne-toteutettiin">Osa 2. Opit: Kupla Shooter ja zombipeli, miten ne toteutettiin</h1>
 <h2 id="s-0-mitä-tehtiin">S.0 Mitä tehtiin</h2>
 <ul>
@@ -504,7 +564,7 @@ laheta2730(puhdas.gender, puhdas.figure + osa);                         // asunv
 <ul>
 <li><strong>Muokkauksen onnistumisilmoitus ei ole muokkaus.</strong> Skriptattu tekstikorvaus ei osunut, mutta versio nousi ja muutos ilmoitettiin valmiiksi (Shooter 1.8.2, korjattu 1.8.3). Muutos tarkistetaan lukemalla arvo elävästä clientista.
 </li>
-<li>**<code>//</code>-kommentti rivin keskellä** nielaisi loput rivin koodista, eikä syntaksitarkistus huomannut sitä, koska syntaksi pysyi kelvollisena. Rivin sisään lisätään vain <code>/* */</code>-kommentteja (19.10.2026).
+<li><strong><code>//</code>-kommentti rivin keskellä</strong> nielaisi loput rivin koodista, eikä syntaksitarkistus huomannut sitä, koska syntaksi pysyi kelvollisena. Rivin sisään lisätään vain <code>/* */</code>-kommentteja (19.10.2026).
 </li></ul>
 </body>
 </html>
