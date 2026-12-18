@@ -389,8 +389,7 @@ laheta2730(puhdas.gender, puhdas.figure + osa);                         // asunv
 </li>
 <li><strong>Kääntyminen.</strong> Hahmo käännetään palvelimella pelin katsomispaketilla (näkyy kaikille) ja samalla paikallisesti heti (<code>setDirection</code> ja <code>head_direction</code>), jotta kääntyminen tuntuu välittömältä (Shooter 0.9.2, r. 1138-1148). Kävelyn viimeinen askel voi kumota käännöksen, joten käännös lähetetään uudelleen, kun hahmon oikea suunta eroaa hiirestä (Shooter 1.10.10).
 </li>
-<li><strong>Klikkaus hahmon päälle tähtää hahmoon.</strong> Jos klikkaus osuu toisen hahmon kuvaan (jaloista päähän), suunta on suoraan siihen hahmoon eikä lattiapisteeseen sen takana (Shooter 1.8.1, r. 1122-1126). Luoti piirretään klikattuun korkeuteen (Shooter 1.10.14).
-</li>
+<li><strong>Hiiren ei tarvitse osua pelaajaan.</strong> Tähtäys on vapaa: luoti lentää hiiren suuntaan, ja osuman ratkaisee lentorata, joka kulkee hahmon kuvan läpi (S.4). Lattiaa klikattaessa luoti laskeutuu klikattuun lattiapisteeseen (Shooter 1.10.14). Apuna: jos hiiri on toisen hahmon kuvan päällä, suunta ja korkeus otetaan siitä hahmosta eikä lattiapisteestä sen takana, koska hahmon yläosan klikkaus osui muuten väärään ruutuun (Shooter 1.8.1, r. 1122-1126).</li>
 <li><strong>Aseet:</strong> hitscan (osuu heti), projektiili (lentää, väistettävissä), latautuva jousi (pidä pohjassa, vahinko ja matka kasvavat latauksen mukaan) ja miekka (lähiase, täysi lataus pyörähtää ja osuu kaikkiin ympärillä). Aseen tunnus kulkee laukauksen mukana, joten muut piirtävät sen samannäköisenä (r. 349-361).
 </li>
 <li><strong>Ampuminen:</strong> välilyönti tai vasen klikkaus pelin aikana; automaattiase ampuu tasaisesti, kun painike on pohjassa (Shooter 1.9.0, r. 1088-1093).
