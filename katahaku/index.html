@@ -387,7 +387,7 @@ async function nayta() {
       naytaTila('');
       const tyhja = 'Ei löytynyt yhtään esinettä näillä rajauksilla. Kokeile poistaa rajauksia tai kirjoittaa toisin.';
       if (!j.nimi.yhteensa && (j.ulkonako.virhe || !j.ulkonako.yhteensa)) naytaTila(tyhja);
-      sisalto.append(osio('Nimen perusteella', j.nimi, tyhja), osio('Ulkonäön perusteella', j.ulkonako, 'Ulkonäön perusteella ei löytynyt muita kuin yllä olevat.'));
+      sisalto.append(osio('Tekstin perusteella (nimi, luokkanimi, tagit, koko)', j.nimi, tyhja), osio('Ulkonäön perusteella', j.ulkonako, 'Ulkonäön perusteella ei löytynyt muita kuin yllä olevat.'));
     } else if (nakyma === 'samat' && qs.get('id')) {
       naytaTila('Etsitään samankaltaisia...'); sisalto.innerHTML = '';
       const p = suodatinParams(a); p.set('id', qs.get('id'));
