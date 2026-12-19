@@ -323,7 +323,7 @@ function kortti(k, opt = {}) {
   } else if (opt.tarjous) mista.append(ostoToiminnot(opt.tarjous));
   c.append(mista);
   const napit = el('div', { class: 'napit' });
-  napit.append(el('button', { type: 'button', disabled: k.vertailuId === null, title: k.vertailuId === null ? 'Tästä esineestä ei ole kuvaa vertailuun' : null, onclick: () => siirry('samat', { id: k.id }) }, 'Näytä samankaltaiset'));
+  napit.append(el('button', { type: 'button', disabled: k.vertailuId === null, title: k.vertailuId === null ? 'Tästä esineestä ei ole kuvaa vertailuun' : null, onclick: () => siirry('samat', { id: k.id }) }, 'Näytä samannäköiset'));
   const kb = el('button', { type: 'button', onclick: () => kopioi(k.nimi, kb) }, 'Kopioi nimi');
   napit.append(kb);
   c.append(napit);
@@ -389,13 +389,13 @@ async function nayta() {
       if (!j.nimi.yhteensa && (j.ulkonako.virhe || !j.ulkonako.yhteensa)) naytaTila(tyhja);
       sisalto.append(osio('Tekstin perusteella (nimi, luokkanimi, tagit, koko)', j.nimi, tyhja), osio('Ulkonäön perusteella', j.ulkonako, 'Ulkonäön perusteella ei löytynyt muita kuin yllä olevat.'));
     } else if (nakyma === 'samat' && qs.get('id')) {
-      naytaTila('Etsitään samankaltaisia...'); sisalto.innerHTML = '';
+      naytaTila('Etsitään samannäköisiä...'); sisalto.innerHTML = '';
       const p = suodatinParams(a); p.set('id', qs.get('id'));
       const j = await haeJson('/api/samankaltaiset?' + p);
       if (oma !== ajo) return;
       naytaTila('');
       sisalto.append(el('div', { class: 'takaisin' }, el('button', { type: 'button', onclick: () => history.back() }, '← Takaisin')));
-      sisalto.append(el('h2', {}, 'Samankaltaisia kuin tämä:'), el('div', { class: 'ruudukko' }, kortti(j.lahde, { korostus: true })));
+      sisalto.append(el('h2', {}, 'Samannäköisiä kuin tämä (kuvan perusteella):'), el('div', { class: 'ruudukko' }, kortti(j.lahde, { korostus: true })));
       if (j.eiKuvaa) { sisalto.append(el('div', { class: 'tila info' }, 'Tästä esineestä ei ole kuvaa, joten samannäköisiä ei voi etsiä. Kokeile hakea sen nimellä.')); return; }
       sisalto.append(osio('Samannäköiset esineet', j, 'Ei löytynyt samannäköisiä näillä rajauksilla. Kokeile poistaa rajauksia.'));
     } else if (nakyma === 'sivu' && qs.get('page')) {
