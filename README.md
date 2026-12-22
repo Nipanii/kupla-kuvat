@@ -93,3 +93,4 @@ Linkit muotoa `https://nipanii.github.io/kupla-kuvat/kuvat/<tiedosto>`.
 - `kuvat/placebo-chartti.png` — Huumorikaavio, luvut keksittyjä
 - `kuvat/klankku-putki-2212.png` — Miten Klankku vastaa, viiveet
 - `kuvat/catwalk-poc.json` — Catwalk Wired Room Script, proof of concept
+- `kuvat/catwalk-poc-2.json` — Catwalk Wired Room Script, proof of concept 2
