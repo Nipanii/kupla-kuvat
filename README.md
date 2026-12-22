@@ -89,3 +89,4 @@ Linkit muotoa `https://nipanii.github.io/kupla-kuvat/kuvat/<tiedosto>`.
 - `kuvat/patrick-luonnos.png` — Patrick vesipullo päässä, asuluonnos
 - `kuvat/robon-huone-maan-alle.png` — Minecraft-huoneen luonnos, leikkaus maan alle
 - `kuvat/klankku-runway-show3.png` — Klankun runway-asut, show 3
+- `kuvat/klankku-runway-44-uutta.png` — Klankun runway-asut, 44 uutta
