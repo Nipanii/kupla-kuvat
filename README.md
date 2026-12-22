@@ -95,3 +95,4 @@ Linkit muotoa `https://nipanii.github.io/kupla-kuvat/kuvat/<tiedosto>`.
 - `kuvat/catwalk-poc.json` — Catwalk Wired Room Script, proof of concept
 - `kuvat/catwalk-poc-2.json` — Catwalk Wired Room Script, proof of concept 2
 - `kuvat/catwalk-poc-3.json` — Catwalk Wired Room Script, proof of concept 3
+- `kuvat/catwalk-poc-4.json` — Catwalk Wired Room Script, proof of concept 4
