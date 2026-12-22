@@ -88,3 +88,4 @@ Linkit muotoa `https://nipanii.github.io/kupla-kuvat/kuvat/<tiedosto>`.
 - `kuvat/mato-matala-2.png` — Mato Matala (Lowly Worm) omppuauton kanssa semsille
 - `kuvat/patrick-luonnos.png` — Patrick vesipullo päässä, asuluonnos
 - `kuvat/robon-huone-maan-alle.png` — Minecraft-huoneen luonnos, leikkaus maan alle
+- `kuvat/klankku-runway-show3.png` — Klankun runway-asut, show 3
