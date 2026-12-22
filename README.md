@@ -92,3 +92,4 @@ Linkit muotoa `https://nipanii.github.io/kupla-kuvat/kuvat/<tiedosto>`.
 - `kuvat/klankku-runway-44-uutta.png` — Klankun runway-asut, 44 uutta
 - `kuvat/placebo-chartti.png` — Huumorikaavio, luvut keksittyjä
 - `kuvat/klankku-putki-2212.png` — Miten Klankku vastaa, viiveet
+- `kuvat/catwalk-poc.json` — Catwalk Wired Room Script, proof of concept
