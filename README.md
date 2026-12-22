@@ -91,3 +91,4 @@ Linkit muotoa `https://nipanii.github.io/kupla-kuvat/kuvat/<tiedosto>`.
 - `kuvat/klankku-runway-show3.png` — Klankun runway-asut, show 3
 - `kuvat/klankku-runway-44-uutta.png` — Klankun runway-asut, 44 uutta
 - `kuvat/placebo-chartti.png` — Huumorikaavio, luvut keksittyjä
+- `kuvat/klankku-putki-2212.png` — Miten Klankku vastaa, viiveet
