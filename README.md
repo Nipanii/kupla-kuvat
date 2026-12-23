@@ -98,3 +98,4 @@ Linkit muotoa `https://nipanii.github.io/kupla-kuvat/kuvat/<tiedosto>`.
 - `kuvat/catwalk-poc-4.json` — Catwalk Wired Room Script, proof of concept 4
 - `kuvat/klankun-konepaja-luonnos.png` — Klankun huoneen sisustusluonnos
 - `kuvat/klankun-konepaja-luonnos2.png` — Klankun huoneen sisustusluonnos 2
+- `kuvat/klankun-konepaja-luonnos14.png` — Klankun konepaja, huoneen luonnos
