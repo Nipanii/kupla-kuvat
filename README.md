@@ -99,3 +99,4 @@ Linkit muotoa `https://nipanii.github.io/kupla-kuvat/kuvat/<tiedosto>`.
 - `kuvat/klankun-konepaja-luonnos.png` — Klankun huoneen sisustusluonnos
 - `kuvat/klankun-konepaja-luonnos2.png` — Klankun huoneen sisustusluonnos 2
 - `kuvat/klankun-konepaja-luonnos14.png` — Klankun konepaja, huoneen luonnos
+- `kuvat/klankun-konepaja-luonnos15.png` — Klankun konepaja, luonnos 15
