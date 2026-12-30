@@ -3,7 +3,7 @@
 Give this whole file to your AI assistant. It covers furni in general and wired boxes in detail.
 Numbers marked "measured" come from real hotel sprites. The rest is practical advice.
 
-Base URL for the files below: `https://nipanii.github.io/kupla-kuvat/pixel-art/`
+Everything in one zip (guide, blank templates, example picture): https://nipanii.github.io/kupla-kuvat/pixel-art/pixel-art-kit.zip
 
 ## How to work (read this first)
 
@@ -68,13 +68,15 @@ Glass colours, idle to triggered: `#029d95` to `#12c1b7`, `#66c1be` to `#75e5e2`
 
 | File | Panel or drawing area |
 |---|---|
-| `templates/effect_box_idle.png`, `templates/effect_box_triggered.png` | green screen: x0=4, y0=22, W=24, H=9 |
-| `templates/condition_box_idle.png`, `templates/condition_box_triggered.png` | blue screen: x0=4, y0=19, W=27, H=13 |
-| `templates/trigger_box_idle.png`, `templates/trigger_box_triggered.png` | wooden panel, no blank screen |
-| `templates/effect_icon.png` | x 4-25, y 6-23, background `#737373` |
-| `templates/condition_icon.png` | x 4-25, y 7-23, background `#d5d8e1` |
+| [templates/effect_box_idle.png](https://nipanii.github.io/kupla-kuvat/pixel-art/templates/effect_box_idle.png), [templates/effect_box_triggered.png](https://nipanii.github.io/kupla-kuvat/pixel-art/templates/effect_box_triggered.png) | green screen: x0=4, y0=22, W=24, H=9 |
+| [templates/condition_box_idle.png](https://nipanii.github.io/kupla-kuvat/pixel-art/templates/condition_box_idle.png), [templates/condition_box_triggered.png](https://nipanii.github.io/kupla-kuvat/pixel-art/templates/condition_box_triggered.png) | blue screen: x0=4, y0=19, W=27, H=13 |
+| [templates/trigger_box_idle.png](https://nipanii.github.io/kupla-kuvat/pixel-art/templates/trigger_box_idle.png), [templates/trigger_box_triggered.png](https://nipanii.github.io/kupla-kuvat/pixel-art/templates/trigger_box_triggered.png) | wooden panel, no blank screen |
+| [templates/effect_icon.png](https://nipanii.github.io/kupla-kuvat/pixel-art/templates/effect_icon.png) | x 4-25, y 6-23, background `#737373` |
+| [templates/condition_icon.png](https://nipanii.github.io/kupla-kuvat/pixel-art/templates/condition_icon.png) | x 4-25, y 7-23, background `#d5d8e1` |
 
-Preview of all templates: `templates-preview.png`
+All templates enlarged 5x: https://nipanii.github.io/kupla-kuvat/pixel-art/templates-preview.png
+
+![Blank wired templates](https://nipanii.github.io/kupla-kuvat/pixel-art/templates-preview.png)
 
 ### Drawing on the slanted panel
 
@@ -188,7 +190,11 @@ YYYY        .S....D.      GGGGG     BBB.B
 
 ## Finished example
 
-`example-wired-boxes.png` shows three finished boxes at 5x. From the left: idle, triggered, the same two from the other angle, and the icon.
+Picture: https://nipanii.github.io/kupla-kuvat/pixel-art/example-wired-boxes.png
+
+![Three finished wired boxes](https://nipanii.github.io/kupla-kuvat/pixel-art/example-wired-boxes.png)
+
+The picture shows three finished boxes at 5x. From the left: idle, triggered, the same two from the other angle, and the icon.
 
 1. Set the state of the furni that triggered the wired (chair, bolt, arrow, N)
 2. Condition: the furni that triggered is in state N (chair, bolt, =, N)
