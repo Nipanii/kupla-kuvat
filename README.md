@@ -105,3 +105,4 @@ Linkit muotoa `https://nipanii.github.io/kupla-kuvat/kuvat/<tiedosto>`.
 - `kuvat/sprite2model-12-kamaa.png` — sprite2model: 12 kamaa 2D -> 3D, hotellin kuva ja malli edestä, sivulta ja takaa
 - `kuvat/phone-friends-bar.png` — Phone bottom bar with a friends button
 - `kuvat/phone-friends-bar-2.png` — Phone bottom bar with a friends button, text lines aligned
+- `kuvat/phone-item-card.png` — Phone furniture info card
