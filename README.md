@@ -103,3 +103,4 @@ Linkit muotoa `https://nipanii.github.io/kupla-kuvat/kuvat/<tiedosto>`.
 - `kuvat/klankun-konepaja-valmis.png` — Klankun konepaja, valmis huone
 - `kuvat/pokeri-oma-ikkuna.png` — Pokeri omassa ikkunassa, luonnos (keksityt pelaajat)
 - `kuvat/sprite2model-12-kamaa.png` — sprite2model: 12 kamaa 2D -> 3D, hotellin kuva ja malli edestä, sivulta ja takaa
+- `kuvat/phone-friends-bar.png` — Phone bottom bar with a friends button
